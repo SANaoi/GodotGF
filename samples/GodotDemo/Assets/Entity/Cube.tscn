@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_entity"]
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="Material_entity"]
+albedo_color = Color(0.95, 0.72, 0.25, 1)
+metallic = 0.1
+roughness = 0.6
+
+[node name="CubeEntity" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_entity")
+material_override = SubResource("Material_entity")

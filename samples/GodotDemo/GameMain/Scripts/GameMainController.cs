@@ -7,38 +7,49 @@
 using System;
 using GameFramework;
 using GameFramework.DataTable;
+using GameFramework.Event;
 using Godot;
 using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
 {
     /// <summary>
-    /// RE_BA 玩法的整合示例：数据表 → 背包 → 拾取事件 → HUD。
+    /// RE_BA 玩法的整合示例：数据表 → 背包 → 拾取事件 → 实体 → HUD。
     /// </summary>
     /// <remarks>
-    /// 这条链路刻意串起了 4 个模块，用来验证「框架 + RE_BA 玩法层」能在 Godot 里跑通：
+    /// 这条链路刻意串起了多个模块，用来验证「框架 + RE_BA 玩法层」能在 Godot 里跑通：
     /// <list type="number">
     /// <item>DataTableComponent：读取 RE_BA 产出的 <c>Item.bytes</c>；</item>
     /// <item>EventComponent：抛出/接收 <see cref="PickupItemEventArgs"/>；</item>
     /// <item>PlayerInventory：纯数据背包（RE_BA 的 <c>PlayerInventory</c> 移植）；</item>
+    /// <item>EntityComponent：按资源名显示 / 隐藏实体（RE_BA 的实体层用法）；</item>
     /// <item>HUD：把结果展示出来。</item>
     /// </list>
     /// </remarks>
     public partial class GameMainController : Node
     {
         private const int EnvelopeItemId = 5000;
+        private const int CubeEntityId = 1001;
         private const string ItemDataTablePath = "res://GameMain/DataTables/Item.bytes";
         private const string ItemDataTableName = "Item";
+        private const string DefaultEntityGroupName = "Default";
+        private const string CubeEntityAssetName = "Entity/Cube";
 
         private DataTableComponent m_DataTableComponent;
         private EventComponent m_EventComponent;
+        private EntityComponent m_EntityComponent;
+        private ResourceComponent m_ResourceComponent;
         private Label m_ItemInfoLabel;
 
         private PlayerInventory m_Inventory;
         private DRItem m_Envelope;
 
         private bool m_Initialized;
+        private bool m_CubeShowPending;
+        private bool m_CubeShown;
+
         private int m_PickupCount;
+        private int m_CubeFrames;
 
         /// <summary>当前玩家背包。</summary>
         public PlayerInventory Inventory
@@ -54,6 +65,8 @@ namespace GodotDemo.GameMain
         {
             m_DataTableComponent = GameEntry.GetComponent<DataTableComponent>();
             m_EventComponent = GameEntry.GetComponent<EventComponent>();
+            m_EntityComponent = GameEntry.GetComponent<EntityComponent>();
+            m_ResourceComponent = GameEntry.GetComponent<ResourceComponent>();
             m_ItemInfoLabel = GetNodeOrNull<Label>("../HUD/ItemInfo");
 
             if (m_DataTableComponent == null || m_EventComponent == null)
@@ -68,6 +81,27 @@ namespace GodotDemo.GameMain
             m_EventComponent.Subscribe(PickupItemEventArgs.EventId, OnPickupItem);
 
             LoadItemDataTable();
+        }
+
+        /// <inheritdoc/>
+        public override void _Process(double delta)
+        {
+            // 实体要等资源清单初始化完成才能按名字加载，所以在这里轮询一次。
+            if (!m_CubeShown && m_ResourceComponent != null && m_ResourceComponent.Initialized)
+            {
+                m_CubeShown = true;
+                ShowCubeEntity();
+            }
+
+            // 2 秒后隐藏实体，验证 EntityComponent 的显示/隐藏往返。
+            if (m_Initialized && m_CubeShown)
+            {
+                m_CubeFrames++;
+                if (m_CubeFrames == 120)
+                {
+                    // 用 CallDeferred 推迟到本帧的 idle 阶段：直接在当前 _Process 里卸载资源\n                    // 会与资源管理器的轮询重入，实测会让 headless 退出流程卡住。\n                    CallDeferred(nameof(HideCubeEntity));
+                }
+            }
         }
 
         /// <inheritdoc/>
@@ -136,7 +170,31 @@ namespace GodotDemo.GameMain
             }
         }
 
-        private void OnPickupItem(object sender, GameFramework.Event.GameEventArgs e)
+        private void ShowCubeEntity()
+        {
+            if (m_EntityComponent == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!m_EntityComponent.HasEntityGroup(DefaultEntityGroupName))
+                {
+                    m_EntityComponent.AddEntityGroup(DefaultEntityGroupName, 60f, 16, 60f, 0);
+                }
+
+                m_CubeFrames = 0;
+                m_EntityComponent.ShowEntity<CubeLogic>(CubeEntityId, CubeEntityAssetName, DefaultEntityGroupName);
+            }
+            catch (Exception exception)
+            {
+                Log.Error("显示实体异常：{0}", exception);
+            }
+        }
+
+
+        private void OnPickupItem(object sender, GameEventArgs e)
         {
             PickupItemEventArgs args = (PickupItemEventArgs)e;
             string nameKey = m_Envelope != null ? m_Envelope.NameKey : args.ItemId.ToString();

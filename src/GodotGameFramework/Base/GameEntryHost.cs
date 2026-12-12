@@ -6,6 +6,7 @@
 //------------------------------------------------------------
 
 using GameFramework;
+using System;
 using Godot;
 
 namespace GodotGameFramework.Runtime
@@ -89,7 +90,18 @@ namespace GodotGameFramework.Runtime
             if (!m_Shutdown)
             {
                 m_Shutdown = true;
-                GameFrameworkEntry.Shutdown();
+
+                // 关闭过程会依次回调各模块的 Shutdown（隐藏实体、释放资源、保存设置……）。
+                // 这些回调里任何一处异常都不应该穿过 Godot 的原生回调边界（会变成引擎级 fatal），
+                // 因此这里兜底记录，保证进程能正常退出。
+                try
+                {
+                    GameFrameworkEntry.Shutdown();
+                }
+                catch (Exception exception)
+                {
+                    GD.PrintErr("Game Framework shutdown failed: " + exception);
+                }
             }
         }
 

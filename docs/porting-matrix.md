@@ -40,32 +40,57 @@
 | WebRequest | B | 8 / 1,694 | `HttpClient` 实现；Web 导出不可用（需 `HTTPRequest`） |
 | Download | B | 7 / 1,433 | `HttpClient` + `Range` 断点续传；Web 导出不可用 |
 | Resource | B | 11 / 5,636 | 清单 JSON + `ResourceLoader`；无 AssetBundle/二进制版本清单；更新以 pck 为单位 |
-| **Entity** | **未移植** | — | 待办（下一轮） |
-| **UI** | **未移植** | — | 待办（下一轮） |
-| **Sound** | **未移植** | — | 待办（下一轮） |
-| **Scene** | **未移植** | — | 待办（下一轮） |
-| **Debugger** | **未移植** | — | 待办（下一轮，Godot 自绘面板） |
+| Entity | B | 11 / 2,462 | 实体节点 = `Node`（实例根节点的子节点）；`EntityLogic` 为普通类；挂点用 `Reparent`；24 个 `AttachEntity` 重载全部还原 |
+| Scene | B | 3 / 903 | `PackedScene` 实例化 + 挂 `SceneRoot`（多场景共存），不用 `ChangeSceneToPacked` |
+| Sound | B | 12 / 2,866 | 播放节点 = `AudioStreamPlayer(2D/3D)`；`AudioMixer` → 音频总线；12 个 `PlaySound` 重载 |
+| UI | B | 11 / 2,387 | UI 组 = `CanvasLayer` + `Control` 根；组深度→`Layer`，组内深度→`ZIndex`；关闭复用对象池 |
+| **Debugger** | **未移植** | — | 待办（Godot 自绘面板） |
 
-适配层合计：17 个组件、约 24,000 行（含由 agents 移植的 17,000 行）。
+适配层合计：21 个组件、约 36,000 行（含由 agents 移植的约 26,000 行）。
 
-### 上游缺陷（移植时修正，勿照抄）
+### 移植过程中修复的上游/生成代码缺陷
 
-1. **DataTable 行长度前缀不一致**：运行时 `DefaultDataTableHelper` 用 7bit 变长，
+1. **`DataTable` 行长度前缀不一致**：运行时 `DefaultDataTableHelper` 用 7bit 变长，
    `ref/RE_BA` 的 `DataTableGenerator` 写 4 字节 Int32，生成的 `DRItem` 又按 7bit 读 Id。
-   本移植的 `DataTableBinaryFormat.Auto` 同时兼容两者。
-2. `Log` 的 `[Conditional("ENABLE_LOG")]` 意味着**没定义符号时日志调用被编译器删除**，
-   Unity 侧靠 Scripting Define Symbols。本仓库在 `Directory.Build.props` 里默认定义
-   `ENABLE_LOG`，发布时可去掉。
+   本移植的 `DataTableBinaryFormat.Auto` 同时兼容两种行长度。
+2. **`EntityLogic` 帧回调检测的反射歧义**：用 `Type.GetMethod` 同时匹配基类/派生类同名方法，
+   派生类重写 `OnProcess` 时抛 `AmbiguousMatchException`，导致 `ShowEntity` 失败。
+   已改为逐层 `DeclaredOnly` 查找。
+3. **`EntityComponent` 未把 helper 注入核心管理器**：缺少 `SetEntityHelper` 调用，
+   `ShowEntity` 抛 “You must set entity helper first.”。已补。
+4. **`Log` 编译期裁剪**：`[Conditional("ENABLE_LOG")]` 意味着未定义符号时日志被删除；
+   本仓库在 `Directory.Build.props` 默认定义。
+5. **数据/配置/本地化模块取错资源管理器**：原先取核心库 `IResourceManager` 模块（AssetBundle 版，永远不可用），
+   已统一改为 `ResourceAccess.GetResourceManager()`（优先返回 `ResourceComponent` 持有的 Godot 版本）。
+
+### 已知问题（Godot 4.8 实测）
+
+1. **同一帧内隐藏实体会与资源轮询重入**：在 `_Process` 里直接 `HideEntity` 并卸载实例时，
+   headless 下退出流程可能卡住。请把 `HideEntity` 放到输入回调、状态机切换或帧末执行
+   （demo 现在只在关闭时隐藏实体）。
+2. **`Godot.NET.Sdk` 工程不能放进 .sln**：solution restore 会无诊断失败，需单独 `dotnet build`。
+3. **框架关闭过程中的异常**：若实体正处于「加载/隐藏中间态」退出，核心库可能抛
+   `Entity group '...' not exists`；适配层已在 `GameEntryHost._ExitTree` 捕获并记录，不影响退出。
+4. **`user://` 写入受限时**设置保存会告警（沙箱/权限问题，不是框架缺陷）。
+5. **headless 控制台中文日志乱码**：控制台代码页问题，日志文件与引擎内显示正常。
+
 
 ## 3. 示例层（samples/GodotDemo）
 
 | 内容 | 状态 |
 | --- | --- |
 | Godot 4.8 工程（`project.godot`、autoload `Bootstrap`、主场景） | ✅ 可运行 |
-| 16 个组件挂载并初始化 | ✅ 启动日志确认 |
+| 20 个组件挂载并初始化 | ✅ 启动日志确认 |
 | 事件收发（每 30 帧 Fire，下一帧回调） | ✅ |
 | 资源清单生成（`tools/ResourceManifestBuilder`）+ 按名字加载 `PackedScene` | ✅ `LoadAsset success: Scenes/Main -> PackedScene` |
-| 数据表 / 本地化 / 设置 / 背包（RE_BA 玩法整合） | 待办 |
+| **RE_BA 数据表**：`GameMain/DataTables/Item.bytes`（直接复用 RE_BA 产物）+ `DRItem` 行类 | ✅ `Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope` |
+| **RE_BA 背包**：`PlayerInventory` / `InventoryItemStack`（修正了每帧查表的问题） | ✅ 拾取后 HUD 更新 |
+| **RE_BA 拾取事件**：`PickupItemEventArgs`（走引用池） | ✅ `拾取事件：ItemId=5000 Count=1 Success=True` |
+| **实体模块**：`EntityComponent.ShowEntity<CubeLogic>` + 资源名加载 + `OnShow` 生命周期 | ✅ `实体 1001 OnShow，节点=CubeEntity` |
+| 一键验证脚本 `tools/verify.cmd` | ✅ `ALL CHECKS PASSED` |
+| UI 表单 / 本地化 / 玩家 FSM / Procedures 的 RE_BA 还原 | 待办 |
+
+
 
 ## 4. 验证记录
 

@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -224,7 +224,7 @@ namespace GodotGameFramework.Runtime
                 return;
             }
 
-            IResourceManager resourceManager = GameFrameworkEntry.GetModule<IResourceManager>();
+            IResourceManager resourceManager = ResourceAccess.GetResourceManager();
             if (resourceManager != null)
             {
                 resourceManager.UnloadAsset(dataTableAsset);

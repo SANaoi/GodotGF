@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port (demo)
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -56,12 +56,32 @@ namespace GodotDemo
             AddComponent(new WebRequestComponent(), "WebRequest");
             AddComponent(new DownloadComponent(), "Download");
             AddComponent(new ResourceComponent(), "Resource");
+            AddComponent(new EntityComponent(), "Entity");
+            AddComponent(new SceneComponent(), "Scene");
+            AddComponent(new SoundComponent(), "Sound");
+            AddComponent(new UIComponent(), "UI");
+
 
             Log.Info("Bootstrap ready, registered components: {0}", m_Host.GetChildCount());
         }
 
         private void AddComponent(Node component, string name)
         {
+            // 调试用：GF_DEMO_DISABLE=Sound,UI 可临时跳过某些组件（排查启动问题时很有用）。
+            string disabled = OS.GetEnvironment("GF_DEMO_DISABLE");
+            if (!string.IsNullOrEmpty(disabled))
+            {
+                string[] names = disabled.Split(',');
+                for (int i = 0; i < names.Length; i++)
+                {
+                    if (string.Equals(names[i].Trim(), name, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        GD.Print($"[demo] skip component {name}");
+                        return;
+                    }
+                }
+            }
+
             component.Name = name;
             m_Host.AddChild(component);
         }

@@ -1,4 +1,4 @@
-; Godot 4 project for the GameFramework Godot port.
+﻿; Godot 4 project for the GameFramework Godot port.
 ;
 ; The framework itself lives in the two class libraries (src/GameFramework,
 ; src/GodotGameFramework); this project wires the components together and
@@ -9,7 +9,7 @@ config_version=5
 
 config/name="GodotFramework Demo"
 config/description="Game Framework 的 Godot 4 / C# 移植示例工程"
-run/main_scene="res://Scenes/Main.tscn"
+run/main_scene="res://Assets/Scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/version="0.1.0"
 

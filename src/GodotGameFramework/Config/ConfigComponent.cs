@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -143,7 +143,7 @@ namespace GodotGameFramework.Runtime
 
             // 上游在这里按 EditorResourceMode 选择 EditorResourceHelper 或 IResourceManager；
             // 适配层的 Resource/ 模块尚未落地，这里统一使用核心库的资源管理器（资源系统是 B 级等价替换目标）。
-            IResourceManager resourceManager = GameFrameworkEntry.GetModule<IResourceManager>();
+            IResourceManager resourceManager = ResourceAccess.GetResourceManager();
             if (resourceManager != null)
             {
                 m_ConfigManager.SetResourceManager(resourceManager);

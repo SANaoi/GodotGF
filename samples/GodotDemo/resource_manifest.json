@@ -5,10 +5,20 @@
   "currentVariant": "",
   "assets": [
     {
-      "name": "Scenes/Main",
-      "path": "res://Scenes/Main.tscn",
+      "name": "Entity/Cube",
+      "path": "res://Assets/Entity/Cube.tscn",
       "type": "PackedScene",
-      "length": 974,
+      "length": 431,
+      "groups": [
+        "Entity"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "Scenes/Main",
+      "path": "res://Assets/Scenes/Main.tscn",
+      "type": "PackedScene",
+      "length": 1302,
       "groups": [
         "Scenes"
       ],
@@ -16,6 +26,12 @@
     }
   ],
   "groups": [
+    {
+      "name": "Entity",
+      "assets": [
+        "Entity/Cube"
+      ]
+    },
     {
       "name": "Scenes",
       "assets": [

@@ -1,6 +1,6 @@
-﻿//------------------------------------------------------------
+//------------------------------------------------------------
 // Game Framework - Godot port
-// Copyright ﾂｩ 2013-2021 Jiang Yin (original Game Framework)
+// Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
 // Godot adaptation: this repository's contributors, MIT.
 //------------------------------------------------------------
@@ -12,11 +12,15 @@ using System;
 namespace GodotGameFramework.Runtime
 {
     /// <summary>
-    /// 蝓ｺ遑扈・ｻｶ縲・    /// </summary>
+    /// 基础组件。
+    /// </summary>
     /// <remarks>
-    /// 荳惹ｸ頑ｸｸ <c>BaseComponent</c> 逧・ｷｮ蠑ゑｼ・    /// <list type="bullet">
-    /// <item>荳頑ｸｸ謚・<c>GameFrameworkEntry.Update</c> 謾ｾ蝨ｨ譛ｬ扈・ｻｶ逧・Update 驥鯉ｼ帶悽遘ｻ讀肴叛蝨ｨ <see cref="GameEntryHost"/>・・    /// 蝗荳ｺ Godot 逧・惻譎ｯ蛻・困莨夐楳豈∝惻譎ｯ闃らせ・瑚・autoload 荳堺ｼ壹・/item>
-    /// <item>荳頑ｸｸ <c>Time.timeScale</c> 蜈∬ｮｸ荳ｺ 0・域嘯蛛懶ｼ会ｼ姆odot 逧・<c>Engine.TimeScale</c> 蠢・｡ｻ螟ｧ莠・0・・    /// 謇莉･證ょ●譌ｶ逕ｨ荳荳ｪ譫∝ｰ丞ｼ霑台ｼｼ・悟ｹｶ逕ｨ <see cref="IsGamePaused"/> 陦ｨ霎ｾ逵溷ｮ櫁ｯｭ荵峨・/item>
+    /// 与上游 <c>BaseComponent</c> 的差异：
+    /// <list type="bullet">
+    /// <item>上游把 <c>GameFrameworkEntry.Update</c> 放在本组件的 Update 里；本移植放在 <see cref="GameEntryHost"/>，
+    /// 因为 Godot 的场景切换会销毁场景节点，而 autoload 不会。</item>
+    /// <item>上游 <c>Time.timeScale</c> 允许为 0（暂停）；Godot 的 <c>Engine.TimeScale</c> 必须大于 0，
+    /// 所以暂停时用一个极小值近似，并用 <see cref="IsGamePaused"/> 表达真实语义。</item>
     /// </list>
     /// </remarks>
     public sealed partial class BaseComponent : GameFrameworkComponent
@@ -54,7 +58,8 @@ namespace GodotGameFramework.Runtime
         private float m_GameSpeedBeforePause = 1f;
 
         /// <summary>
-        /// 闔ｷ蜿匁・隶ｾ鄂ｮ貂ｸ謌丞ｸｧ邇・・        /// </summary>
+        /// 获取或设置游戏帧率。
+        /// </summary>
         public int FrameRate
         {
             get
@@ -69,7 +74,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁・隶ｾ鄂ｮ貂ｸ謌城溷ｺｦ縲・        /// </summary>
+        /// 获取或设置游戏速度。
+        /// </summary>
         public float GameSpeed
         {
             get
@@ -84,7 +90,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁ｸｸ謌乗弍蜷ｦ證ょ●縲・        /// </summary>
+        /// 获取游戏是否暂停。
+        /// </summary>
         public bool IsGamePaused
         {
             get
@@ -94,7 +101,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁弍蜷ｦ豁｣蟶ｸ貂ｸ謌城溷ｺｦ縲・        /// </summary>
+        /// 获取是否正常游戏速度。
+        /// </summary>
         public bool IsNormalGameSpeed
         {
             get
@@ -104,9 +112,12 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁・隶ｾ鄂ｮ譏ｯ蜷ｦ蜈∬ｮｸ蜷主床霑占｡後・        /// </summary>
+        /// 获取或设置是否允许后台运行。
+        /// </summary>
         /// <remarks>
-        /// Godot 豐｡譛・窶徨unInBackground窶・蠑蜈ｳ・御ｽ・怏菴主､・炊蝎ｨ蜊逕ｨ讓｡蠑擾ｼ・        /// 蜈∬ｮｸ蜷主床霑占｡・= 蜈ｳ髣ｭ菴主頃逕ｨ讓｡蠑擾ｼ碁∩蜈咲ｪ怜哨螟ｱ辟ｦ蜷主●豁｢貂ｲ譟薙・        /// </remarks>
+        /// Godot 没有 “runInBackground” 开关，但有低处理器占用模式；
+        /// 允许后台运行 = 关闭低占用模式，避免窗口失焦后被降频。
+        /// </remarks>
         public bool RunInBackground
         {
             get
@@ -121,7 +132,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁・隶ｾ鄂ｮ譏ｯ蜷ｦ遖∵ｭ｢莨醍悛縲・        /// </summary>
+        /// 获取或设置是否禁止休眠。
+        /// </summary>
         public bool NeverSleep
         {
             get
@@ -136,7 +148,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 闔ｷ蜿匁ｸｸ謌乗｡・楔扈・ｻｶ蛻晏ｧ句喧縲・        /// </summary>
+        /// 获取游戏框架组件初始化。
+        /// </summary>
         protected override void OnGameFrameworkComponentInit()
         {
             InitTextHelper();
@@ -169,7 +182,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 證ょ●貂ｸ謌上・        /// </summary>
+        /// 暂停游戏。
+        /// </summary>
         public void PauseGame()
         {
             if (IsGamePaused)
@@ -182,7 +196,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 諱｢螟肴ｸｸ謌上・        /// </summary>
+        /// 恢复游戏。
+        /// </summary>
         public void ResumeGame()
         {
             if (!IsGamePaused)
@@ -194,7 +209,8 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 驥咲ｽｮ荳ｺ豁｣蟶ｸ貂ｸ謌城溷ｺｦ縲・        /// </summary>
+        /// 重置为正常游戏速度。
+        /// </summary>
         public void ResetNormalGameSpeed()
         {
             if (IsNormalGameSpeed)
@@ -327,4 +343,3 @@ namespace GodotGameFramework.Runtime
         }
     }
 }
-
