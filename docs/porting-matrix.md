@@ -90,7 +90,9 @@
 | 一键验证脚本 `tools/verify.cmd` | ✅ `ALL CHECKS PASSED` |
 | **RE_BA UI 框架层**：`BagFormLogic : UIFormLogic` + `GridContainer` 动态格子 + 关闭按钮 | ✅ `BAG grid refreshed: cells=1 total=1` |
 | **RE_BA XML 本地化**：`XmlLocalizationHelper`（继承默认辅助器，只重写文本解析）+ 中英字典切换 | ✅ `zh bag=玩家 / en bag=Player` |
-| 玩家 FSM / Procedures 的 RE_BA 还原 / 数据表生成器 | 待办 |
+| **RE_BA 玩家 FSM**：Idle/Move/Run/Dash/Aim 五状态（冲刺 > 瞄准 > 奔跑 > 移动 > 待机），键盘输入 + headless 脚本输入 | ✅ `PlayerIdleState -> Move -> Run -> Dash -> Idle -> Aim -> Idle` |
+| **RE_BA Procedures**：Launch → Preload（等资源清单）→ Menu → Level | ✅ `PROCEDURE Launch/Preload/Menu/Level` |
+| **RE_BA 数据表生成器**：`tools/DataTableGenerator`（txt → DR 类 + bytes），产出与 RE_BA 的 `Item.bytes` **逐字节一致** | ✅ `generated=61 reference=61 identical=True` |
 
 
 
@@ -116,13 +118,16 @@ Godot_v4.8-stable_mono_win64 --headless --path samples/GodotDemo --quit-after 15
   demo tick frame=120
 ```
 
-## 5. RE_BA 整合计划
+## 5. RE_BA 整合状态
 
-见 `docs/analysis-re-ba.md`。落地顺序：
+分析见 `docs/analysis-re-ba.md`。落地情况：
 
-1. **数据表工具链**（`DataTableGenerator` 改写为 `tools/DataTableGenerator`，读 CSV → `DRxxx.cs` + `.bytes`）；
-2. **背包/拾取**（`PlayerInventory` + Godot `Control` 版格子 UI + `PickupItemEventArgs`）；
-3. **玩家 FSM**（Idle/Move/Run/Dash/Aim/Normal/Shoot）；
-4. **Procedures 启动链**（Launch → Preload → ChangeScene → Menu → Level）；
-5. **三语本地化**（字典 + 语言切换事件）；
-6. **UI 框架层**（`UIFormLogic` → Godot `Control` 版 `GodotForm`，窗口栈）。
+| 项 | 状态 | 落点 |
+| --- | --- | --- |
+| 数据表工具链 | ✅ | `tools/DataTableGenerator`（txt → `DRxxx.cs` + `.bytes`，与 RE_BA 产物逐字节一致） |
+| 背包 / 拾取 | ✅ | `GameMain/Scripts/Data/PlayerInventory.cs`、`Event/PickupItemEventArgs.cs`、`UI/BagFormLogic.cs` |
+| 玩家 FSM | ✅ | `GameMain/Scripts/Player/PlayerFsmStates.cs`（Idle/Move/Run/Dash/Aim） |
+| Procedures 启动链 | ✅ | `GameMain/Scripts/Procedures/GameProcedures.cs`（Launch → Preload → Menu → Level） |
+| 三语本地化 | ✅ | `GameMain/Scripts/Localization/XmlLocalizationHelper.cs` + RE_BA 字典原文件 |
+| UI 框架层 | ✅（简化版） | `BagFormLogic : UIFormLogic`；RE_BA 的 UGUI 专属能力（CanvasGroup 淡入、Raycaster）用 Godot 的 `Control`/`CanvasLayer` 等价实现 |
+| 角色展示动画 / Timeline / InputSystem 插件 | ❌ 不适用 | 依赖 Unity 的 Timeline / InputSystem / UGUI，Godot 侧需另做，不在本次范围 |

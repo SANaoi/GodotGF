@@ -15,10 +15,20 @@
       "dependencies": []
     },
     {
+      "name": "Player/Player",
+      "path": "res://Assets/Player/Player.tscn",
+      "type": "PackedScene",
+      "length": 913,
+      "groups": [
+        "Player"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "Scenes/Main",
       "path": "res://Assets/Scenes/Main.tscn",
       "type": "PackedScene",
-      "length": 1302,
+      "length": 2233,
       "groups": [
         "Scenes"
       ],
@@ -40,6 +50,12 @@
       "name": "Entity",
       "assets": [
         "Entity/Cube"
+      ]
+    },
+    {
+      "name": "Player",
+      "assets": [
+        "Player/Player"
       ]
     },
     {

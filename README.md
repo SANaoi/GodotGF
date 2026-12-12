@@ -55,6 +55,11 @@ LoadAsset success: Scenes/Main -> PackedScene (0.015s)
 LOCALIZATION zh loaded=True bag=玩家 start=开始
 LOCALIZATION en loaded=True bag=Player start=Start
 BAG grid refreshed: cells=1 total=1
+PROCEDURE Launch: game=0.1.0 framework=2021.05.31
+PROCEDURE Preload done: ready=True elapsed=0.017s
+PROCEDURE Menu: ready
+PROCEDURE Level: enter level (chain finished)
+玩家状态： -> PlayerIdleState / Move / Run / Dash / Idle / Aim / Idle
 demo tick frame=120
 ```
 

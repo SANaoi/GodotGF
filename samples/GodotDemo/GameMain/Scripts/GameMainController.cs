@@ -47,6 +47,9 @@ namespace GodotDemo.GameMain
         private UIComponent m_UIComponent;
         private LocalizationComponent m_LocalizationComponent;
         private Label m_ItemInfoLabel;
+        private PlayerLogic m_Player;
+        private ScriptedPlayerInput m_ScriptedInput;
+
 
         private PlayerInventory m_Inventory;
         private DRItem m_Envelope;
@@ -77,6 +80,7 @@ namespace GodotDemo.GameMain
             m_UIComponent = GameEntry.GetComponent<UIComponent>();
             m_LocalizationComponent = GameEntry.GetComponent<LocalizationComponent>();
             m_ItemInfoLabel = GetNodeOrNull<Label>("../HUD/ItemInfo");
+            m_Player = GetNodeOrNull<PlayerLogic>("../Player");
 
             if (m_DataTableComponent == null || m_EventComponent == null)
             {
@@ -95,8 +99,10 @@ namespace GodotDemo.GameMain
                 m_UIComponent.OpenUIFormFailure += OnOpenUIFormFailure;
             }
 
+
             LoadLocalization();
             LoadItemDataTable();
+            SetupPlayerInput();
         }
 
         /// <inheritdoc/>
@@ -113,6 +119,13 @@ namespace GodotDemo.GameMain
             {
                 m_BagOpenPending = false;
                 OpenBag();
+            }
+
+
+            if (m_ScriptedInput != null && m_ScriptedInput.Finished)
+            {
+                m_ScriptedInput = null;
+                Log.Info("脚本输入序列执行完毕，玩家当前状态：{0}", m_Player != null ? m_Player.CurrentStateName : "null");
             }
         }
 
@@ -176,6 +189,37 @@ namespace GodotDemo.GameMain
             }
 
             OpenBag();
+        }
+
+        /// <summary>
+        /// 配置玩家输入：有显示器时用键盘，headless（CI）时用脚本序列驱动状态机。
+        /// </summary>
+        private void SetupPlayerInput()
+        {
+            if (m_Player == null)
+            {
+                Log.Warning("场景里没有 Player 节点，跳过玩家输入配置。");
+                return;
+            }
+
+            if (!DisplayServer.GetName().Equals("headless", StringComparison.OrdinalIgnoreCase))
+            {
+                m_Player.InputSource = new KeyboardPlayerInput();
+                Log.Info("玩家输入：键盘（WASD 移动 / Shift 奔跑 / Space 冲刺 / Q 瞄准 / E 射击）");
+                return;
+            }
+
+            // headless：静止 → 右移 → 奔跑 → 冲刺 → 瞄准射击 → 静止
+            m_ScriptedInput = new ScriptedPlayerInput()
+                .Add(0.5f, default)
+                .Add(0.8f, new PlayerInputFrame { Move = new Vector2(1f, 0f) })
+                .Add(0.8f, new PlayerInputFrame { Move = new Vector2(1f, 0f), Run = true })
+                .Add(0.2f, new PlayerInputFrame { Move = new Vector2(1f, 0f), Run = true, Dash = true })
+                .Add(0.8f, new PlayerInputFrame { Aim = true, Shoot = true })
+                .Add(0.5f, default);
+
+            m_Player.InputSource = m_ScriptedInput;
+            Log.Info("玩家输入：脚本序列（headless 自动化验证）");
         }
 
         private void LoadLocalization()

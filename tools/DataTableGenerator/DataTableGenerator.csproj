@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    RE_BA 数据表生成器（DataTableGenerator）的 .NET 重写，完全离线、不依赖 UnityEditor。
+
+    上游（RE_BA）流程：Excel(.xlsx) → DataTableGenerator（Editor）→ DRxxx.cs + xxx.bytes。
+    本移植流程：txt/tsv（RE_BA 也导出了这份）→ 本工具 → DRxxx.cs + xxx.bytes。
+    产出的二进制与 RE_BA 现有 .bytes 完全一致（可用仓库里的 Item.bytes 验证）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DataTableGenerator</AssemblyName>
+    <RootNamespace>DataTableGenerator</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

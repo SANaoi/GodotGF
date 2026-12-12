@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------
+//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -58,6 +58,24 @@ namespace GodotGameFramework.Runtime
             {
                 return m_ProcedureManager.CurrentProcedureTime;
             }
+        }
+
+        /// <summary>
+        /// 设置可用流程类型名（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <param name="procedureTypeNames">流程类型名集合。</param>
+        public void SetAvailableProcedureTypeNames(params string[] procedureTypeNames)
+        {
+            m_AvailableProcedureTypeNames = procedureTypeNames ?? new string[0];
+        }
+
+        /// <summary>
+        /// 设置入口流程类型名（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <param name="entranceProcedureTypeName">入口流程类型名。</param>
+        public void SetEntranceProcedureTypeName(string entranceProcedureTypeName)
+        {
+            m_EntranceProcedureTypeName = entranceProcedureTypeName ?? string.Empty;
         }
 
         /// <summary>

@@ -10,6 +10,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ResourceManifestBuilder", "
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GodotGameFramework.Manifest", "src\GodotGameFramework.Manifest\GodotGameFramework.Manifest.csproj", "4C7E2B41-6D5A-4F9B-8E31-2A6F0C9D3B55"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataTableGenerator", "tools\DataTableGenerator\DataTableGenerator.csproj", "7D2A4C63-8B1E-4A57-9C3F-5E8B2D1A6F77"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{4C7E2B41-6D5A-4F9B-8E31-2A6F0C9D3B55}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4C7E2B41-6D5A-4F9B-8E31-2A6F0C9D3B55}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4C7E2B41-6D5A-4F9B-8E31-2A6F0C9D3B55}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D2A4C63-8B1E-4A57-9C3F-5E8B2D1A6F77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D2A4C63-8B1E-4A57-9C3F-5E8B2D1A6F77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D2A4C63-8B1E-4A57-9C3F-5E8B2D1A6F77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D2A4C63-8B1E-4A57-9C3F-5E8B2D1A6F77}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
