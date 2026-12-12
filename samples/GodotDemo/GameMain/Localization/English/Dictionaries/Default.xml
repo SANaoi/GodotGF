@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dictionaries>
+  <Dictionary Language="English">
+    <String Key="Menu.SettingButton" Value="Setting" />
+    <String Key="Menu.StartButton" Value="Start" />
+    <String Key="Setting.Language" Value="Language" />
+    <String Key="Setting.LanguageTips" Value="Do you want to switch the language?" />
+    <String Key="Dialog.ConfirmButton" Value="Confirms" />
+    <String Key="Dialog.CancelButton" Value="Cancel" />
+    <String Key="Bag.Player" Value="Player" />
+    <String Key="Player.HP" Value="Health" />
+    <String Key="Player.Speed" Value="Speed" />
+  </Dictionary>
+</Dictionaries>

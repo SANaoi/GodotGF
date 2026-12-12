@@ -55,7 +55,7 @@ namespace GodotGameFramework.Runtime
             // 若不在这里兜底，框架启动早期的日志（含 BaseComponent 的类型解析错误）会被静默丢弃。
             // BaseComponent 初始化后可以按配置换成自定义 ILogHelper。
             GameFrameworkLog.SetLogHelper(new DefaultLogHelper());
-            Godot.GD.Print("HOST: log helper installed");
+
         }
 
         /// <inheritdoc/>

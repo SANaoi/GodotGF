@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -152,7 +152,7 @@ namespace GodotGameFramework.Runtime
             string[] procedureTypeNames = m_AvailableProcedureTypeNames;
             if (procedureTypeNames == null || procedureTypeNames.Length <= 0)
             {
-                Log.Error("Available procedure type names is invalid.");
+                Log.Info("未配置流程类型（AvailableProcedureTypeNames 为空），流程模块不启动。");
                 return false;
             }
 

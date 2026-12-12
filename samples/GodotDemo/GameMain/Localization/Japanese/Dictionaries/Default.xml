@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dictionaries>
+  <Dictionary Language="Japanese">
+    <String Key="Menu.SettingButton" Value="設定" />
+    <String Key="Menu.StartButton" Value="開始" />
+    <String Key="Setting.Language" Value="言語" />
+    <String Key="Setting.LanguageTips" Value="言語を切り替えますか？" />
+    <String Key="Dialog.ConfirmButton" Value="確認" />
+    <String Key="Dialog.CancelButton" Value="取消" />
+    <String Key="Bag.Player" Value="プレイヤー" />
+    <String Key="Player.HP" Value="体力" />
+    <String Key="Player.Speed" Value="速度" />
+  </Dictionary>
+</Dictionaries>
