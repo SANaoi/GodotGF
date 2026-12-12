@@ -51,7 +51,10 @@ namespace GodotDemo
             AddComponent(new ConfigComponent(), "Config");
             AddComponent(new DataTableComponent(), "DataTable");
             AddComponent(new SettingComponent(), "Setting");
-            AddComponent(new LocalizationComponent(), "Localization");
+            LocalizationComponent localization = new LocalizationComponent();
+            // 用 RE_BA 的 XML 字典格式（演示「自定义辅助器」的接入方式）。
+            localization.SetLocalizationHelperTypeName("GodotDemo.GameMain.XmlLocalizationHelper");
+            AddComponent(localization, "Localization");
             AddComponent(new ObjectPoolComponent(), "ObjectPool");
             AddComponent(new WebRequestComponent(), "WebRequest");
             AddComponent(new DownloadComponent(), "Download");
@@ -60,6 +63,7 @@ namespace GodotDemo
             AddComponent(new SceneComponent(), "Scene");
             AddComponent(new SoundComponent(), "Sound");
             AddComponent(new UIComponent(), "UI");
+            AddComponent(new DebuggerComponent(), "Debugger");
 
 
             Log.Info("Bootstrap ready, registered components: {0}", m_Host.GetChildCount());

@@ -1,4 +1,4 @@
-# 移植矩阵（逐模块状态）
+﻿# 移植矩阵（逐模块状态）
 
 > 保真度分级：**A 完整**（接口与行为还原） / **B 等价替换**（语义等价、机制按 Godot 改写） /
 > **C 子集**（主要能力可用，缺失项列明） / **D 占位**（仅接口）。
@@ -44,9 +44,9 @@
 | Scene | B | 3 / 903 | `PackedScene` 实例化 + 挂 `SceneRoot`（多场景共存），不用 `ChangeSceneToPacked` |
 | Sound | B | 12 / 2,866 | 播放节点 = `AudioStreamPlayer(2D/3D)`；`AudioMixer` → 音频总线；12 个 `PlaySound` 重载 |
 | UI | B | 11 / 2,387 | UI 组 = `CanvasLayer` + `Control` 根；组深度→`Layer`，组内深度→`ZIndex`；关闭复用对象池 |
-| **Debugger** | **未移植** | — | 待办（Godot 自绘面板） |
+| Debugger | B | 3 / 1,300 | Godot 自绘面板（F1）：Console/Time/System/Screen/ReferencePool/ObjectPool/Resource/Settings 八个窗口；日志来自 `LogHistory` 环形缓冲 |
 
-适配层合计：21 个组件、约 36,000 行（含由 agents 移植的约 26,000 行）。
+适配层合计：**21 个组件**（Debugger 已补齐）、约 37,000 行（含由 agents 移植的约 26,000 行）。
 
 ### 移植过程中修复的上游/生成代码缺陷
 
@@ -80,7 +80,7 @@
 | 内容 | 状态 |
 | --- | --- |
 | Godot 4.8 工程（`project.godot`、autoload `Bootstrap`、主场景） | ✅ 可运行 |
-| 20 个组件挂载并初始化 | ✅ 启动日志确认 |
+| 21 个组件挂载并初始化 | ✅ 启动日志确认 |
 | 事件收发（每 30 帧 Fire，下一帧回调） | ✅ |
 | 资源清单生成（`tools/ResourceManifestBuilder`）+ 按名字加载 `PackedScene` | ✅ `LoadAsset success: Scenes/Main -> PackedScene` |
 | **RE_BA 数据表**：`GameMain/DataTables/Item.bytes`（直接复用 RE_BA 产物）+ `DRItem` 行类 | ✅ `Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope` |
@@ -88,7 +88,9 @@
 | **RE_BA 拾取事件**：`PickupItemEventArgs`（走引用池） | ✅ `拾取事件：ItemId=5000 Count=1 Success=True` |
 | **实体模块**：`EntityComponent.ShowEntity<CubeLogic>` + 资源名加载 + `OnShow` 生命周期 | ✅ `实体 1001 OnShow，节点=CubeEntity` |
 | 一键验证脚本 `tools/verify.cmd` | ✅ `ALL CHECKS PASSED` |
-| UI 表单 / 本地化 / 玩家 FSM / Procedures 的 RE_BA 还原 | 待办 |
+| **RE_BA UI 框架层**：`BagFormLogic : UIFormLogic` + `GridContainer` 动态格子 + 关闭按钮 | ✅ `BAG grid refreshed: cells=1 total=1` |
+| **RE_BA XML 本地化**：`XmlLocalizationHelper`（继承默认辅助器，只重写文本解析）+ 中英字典切换 | ✅ `zh bag=玩家 / en bag=Player` |
+| 玩家 FSM / Procedures 的 RE_BA 还原 / 数据表生成器 | 待办 |
 
 
 

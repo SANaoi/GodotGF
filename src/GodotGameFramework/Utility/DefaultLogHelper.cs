@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -28,6 +28,9 @@ namespace GodotGameFramework.Runtime
         public void Log(GameFrameworkLogLevel level, object message)
         {
             string text = message == null ? string.Empty : message.ToString();
+
+            // 调试器控制台需要日志历史；Godot 没有全局日志回调，所以在唯一出口处记一份。
+            LogHistory.Add(level, text);
             switch (level)
             {
                 case GameFrameworkLogLevel.Debug:

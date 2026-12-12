@@ -8,23 +8,26 @@ using System;
 using GameFramework;
 using GameFramework.DataTable;
 using GameFramework.Event;
+using GameFramework.Localization;
 using Godot;
 using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
 {
     /// <summary>
-    /// RE_BA 玩法的整合示例：数据表 → 背包 → 拾取事件 → 实体 → HUD。
+    /// RE_BA 玩法的整合示例：数据表 → 背包 → 拾取事件 → 实体 → 背包界面 → HUD。
     /// </summary>
     /// <remarks>
-    /// 这条链路刻意串起了多个模块，用来验证「框架 + RE_BA 玩法层」能在 Godot 里跑通：
+    /// 这条链路串起了框架的大部分模块，用来验证「框架 + RE_BA 玩法层」能在 Godot 里跑通：
     /// <list type="number">
     /// <item>DataTableComponent：读取 RE_BA 产出的 <c>Item.bytes</c>；</item>
     /// <item>EventComponent：抛出/接收 <see cref="PickupItemEventArgs"/>；</item>
-    /// <item>PlayerInventory：纯数据背包（RE_BA 的 <c>PlayerInventory</c> 移植）；</item>
-    /// <item>EntityComponent：按资源名显示 / 隐藏实体（RE_BA 的实体层用法）；</item>
+    /// <item>PlayerInventory：RE_BA 的 <c>PlayerInventory</c> 移植（带缓存修正）；</item>
+    /// <item>EntityComponent：按资源名显示实体；</item>
+    /// <item>UIComponent：打开 RE_BA 的背包界面（<c>BagForm</c> 的 Godot 版）；</item>
     /// <item>HUD：把结果展示出来。</item>
     /// </list>
+    /// 快捷键：<c>B</c> 打开/关闭背包。
     /// </remarks>
     public partial class GameMainController : Node
     {
@@ -33,23 +36,27 @@ namespace GodotDemo.GameMain
         private const string ItemDataTablePath = "res://GameMain/DataTables/Item.bytes";
         private const string ItemDataTableName = "Item";
         private const string DefaultEntityGroupName = "Default";
+        private const string DefaultUIGroupName = "Default";
         private const string CubeEntityAssetName = "Entity/Cube";
+        private const string BagFormAssetName = "UI/BagForm";
 
         private DataTableComponent m_DataTableComponent;
         private EventComponent m_EventComponent;
         private EntityComponent m_EntityComponent;
         private ResourceComponent m_ResourceComponent;
+        private UIComponent m_UIComponent;
+        private LocalizationComponent m_LocalizationComponent;
         private Label m_ItemInfoLabel;
 
         private PlayerInventory m_Inventory;
         private DRItem m_Envelope;
 
         private bool m_Initialized;
-        private bool m_CubeShowPending;
         private bool m_CubeShown;
-
+        private bool m_BagOpened;
+        private bool m_BagOpenPending;
         private int m_PickupCount;
-        private int m_CubeFrames;
+        private int m_BagSerialId = -1;
 
         /// <summary>当前玩家背包。</summary>
         public PlayerInventory Inventory
@@ -67,6 +74,8 @@ namespace GodotDemo.GameMain
             m_EventComponent = GameEntry.GetComponent<EventComponent>();
             m_EntityComponent = GameEntry.GetComponent<EntityComponent>();
             m_ResourceComponent = GameEntry.GetComponent<ResourceComponent>();
+            m_UIComponent = GameEntry.GetComponent<UIComponent>();
+            m_LocalizationComponent = GameEntry.GetComponent<LocalizationComponent>();
             m_ItemInfoLabel = GetNodeOrNull<Label>("../HUD/ItemInfo");
 
             if (m_DataTableComponent == null || m_EventComponent == null)
@@ -80,27 +89,40 @@ namespace GodotDemo.GameMain
 
             m_EventComponent.Subscribe(PickupItemEventArgs.EventId, OnPickupItem);
 
+            if (m_UIComponent != null)
+            {
+                m_UIComponent.OpenUIFormSuccess += OnOpenUIFormSuccess;
+                m_UIComponent.OpenUIFormFailure += OnOpenUIFormFailure;
+            }
+
+            LoadLocalization();
             LoadItemDataTable();
         }
 
         /// <inheritdoc/>
         public override void _Process(double delta)
         {
-            // 实体要等资源清单初始化完成才能按名字加载，所以在这里轮询一次。
+            // 实体与界面都要等资源清单初始化完成才能按名字加载，所以在这里轮询一次。
             if (!m_CubeShown && m_ResourceComponent != null && m_ResourceComponent.Initialized)
             {
                 m_CubeShown = true;
                 ShowCubeEntity();
             }
 
-            // 2 秒后隐藏实体，验证 EntityComponent 的显示/隐藏往返。
-            if (m_Initialized && m_CubeShown)
+            if (m_BagOpenPending && m_ResourceComponent != null && m_ResourceComponent.Initialized)
             {
-                m_CubeFrames++;
-                if (m_CubeFrames == 120)
-                {
-                    // 用 CallDeferred 推迟到本帧的 idle 阶段：直接在当前 _Process 里卸载资源\n                    // 会与资源管理器的轮询重入，实测会让 headless 退出流程卡住。\n                    CallDeferred(nameof(HideCubeEntity));
-                }
+                m_BagOpenPending = false;
+                OpenBag();
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void _UnhandledKeyInput(InputEvent @event)
+        {
+            if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == Key.B)
+            {
+                ToggleBag();
+                GetViewport().SetInputAsHandled();
             }
         }
 
@@ -108,6 +130,13 @@ namespace GodotDemo.GameMain
         public override void _ExitTree()
         {
             m_EventComponent?.Unsubscribe(PickupItemEventArgs.EventId, OnPickupItem);
+
+            if (m_UIComponent != null)
+            {
+                m_UIComponent.OpenUIFormSuccess -= OnOpenUIFormSuccess;
+                m_UIComponent.OpenUIFormFailure -= OnOpenUIFormFailure;
+            }
+
             if (m_Inventory != null)
             {
                 m_Inventory.Changed -= OnInventoryChanged;
@@ -127,6 +156,60 @@ namespace GodotDemo.GameMain
             bool success = m_Inventory.AddItem(EnvelopeItemId, 1);
             m_PickupCount++;
             m_EventComponent.Fire(this, PickupItemEventArgs.Create(EnvelopeItemId, 1, success, 0));
+        }
+
+        /// <summary>
+        /// 打开/关闭背包界面。
+        /// </summary>
+        public void ToggleBag()
+        {
+            if (m_UIComponent == null)
+            {
+                return;
+            }
+
+            if (m_BagSerialId >= 0 && m_UIComponent.HasUIForm(m_BagSerialId))
+            {
+                m_UIComponent.CloseUIForm(m_BagSerialId);
+                m_BagSerialId = -1;
+                return;
+            }
+
+            OpenBag();
+        }
+
+        private void LoadLocalization()
+        {
+            if (m_LocalizationComponent == null)
+            {
+                return;
+            }
+
+            // 先读中文，再读英文：验证「XML 字典 + 自定义辅助器 + 语言切换」链路。
+            bool chineseLoaded = m_LocalizationComponent.ReadDataFromFile(
+                "res://GameMain/Localization/ChineseSimplified/Dictionaries/Default.xml");
+            m_LocalizationComponent.SetLanguage(Language.ChineseSimplified);
+
+            Log.Info("LOCALIZATION zh loaded={0} bag={1} start={2}",
+                chineseLoaded,
+                m_LocalizationComponent.GetString("Bag.Player"),
+                m_LocalizationComponent.GetString("Menu.StartButton"));
+
+            // 切换语言前先清空上一种语言的原始字符串：AddRawString 对重复 key 返回 false，
+            // 不清空会导致第二种语言的条目一个都加不进去（实测 ReadDataFromFile 返回 false）。
+            m_LocalizationComponent.RemoveAllRawStrings();
+
+            bool englishLoaded = m_LocalizationComponent.ReadDataFromFile(
+                "res://GameMain/Localization/English/Dictionaries/Default.xml");
+            m_LocalizationComponent.SetLanguage(Language.English);
+
+            Log.Info("LOCALIZATION en loaded={0} bag={1} start={2}",
+                englishLoaded,
+                m_LocalizationComponent.GetString("Bag.Player"),
+                m_LocalizationComponent.GetString("Menu.StartButton"));
+
+            // 切回中文，界面上仍显示中文。
+            m_LocalizationComponent.SetLanguage(Language.ChineseSimplified);
         }
 
         private void LoadItemDataTable()
@@ -184,7 +267,6 @@ namespace GodotDemo.GameMain
                     m_EntityComponent.AddEntityGroup(DefaultEntityGroupName, 60f, 16, 60f, 0);
                 }
 
-                m_CubeFrames = 0;
                 m_EntityComponent.ShowEntity<CubeLogic>(CubeEntityId, CubeEntityAssetName, DefaultEntityGroupName);
             }
             catch (Exception exception)
@@ -193,6 +275,54 @@ namespace GodotDemo.GameMain
             }
         }
 
+        private void OpenBag()
+        {
+            if (m_UIComponent == null)
+            {
+                return;
+            }
+
+            if (m_ResourceComponent == null || !m_ResourceComponent.Initialized)
+            {
+                // 资源还没就绪：记一个待办，等初始化完成后在 _Process 里补开。
+                m_BagOpenPending = true;
+                return;
+            }
+
+            if (!m_UIComponent.HasUIGroup(DefaultUIGroupName))
+            {
+                m_UIComponent.AddUIGroup(DefaultUIGroupName, 0);
+            }
+
+            m_BagSerialId = m_UIComponent.OpenUIForm(BagFormAssetName, DefaultUIGroupName, m_Inventory);
+            Log.Info("打开背包界面，serialId={0}", m_BagSerialId);
+        }
+
+        private void OnOpenUIFormSuccess(object sender, GameFramework.UI.OpenUIFormSuccessEventArgs e)
+        {
+            if (e.UIForm == null || !(e.UIForm is UIForm uiForm) || uiForm.Logic is not BagFormLogic bagForm)
+            {
+                return;
+            }
+
+            bagForm.CloseRequested += () =>
+            {
+                if (m_BagSerialId >= 0)
+                {
+                    m_UIComponent.CloseUIForm(m_BagSerialId);
+                    m_BagSerialId = -1;
+                }
+            };
+
+            m_BagOpened = true;
+            Log.Info("背包界面已打开：{0}", e.UIForm.UIFormAssetName);
+        }
+
+        private void OnOpenUIFormFailure(object sender, GameFramework.UI.OpenUIFormFailureEventArgs e)
+        {
+            m_BagOpened = false;
+            Log.Error("打开背包界面失败：{0}", e.ErrorMessage);
+        }
 
         private void OnPickupItem(object sender, GameEventArgs e)
         {
@@ -200,6 +330,12 @@ namespace GodotDemo.GameMain
             string nameKey = m_Envelope != null ? m_Envelope.NameKey : args.ItemId.ToString();
             Log.Info("拾取事件：ItemId={0} Count={1} Success={2} NameKey={3}",
                 args.ItemId, args.Count, args.Success, nameKey);
+
+            // 拾取成功后自动打开背包（对应 RE_BA 的「可拾取 item UI」待办）。
+            if (args.Success && !m_BagOpened)
+            {
+                OpenBag();
+            }
         }
 
         private void OnInventoryChanged()

@@ -23,6 +23,16 @@
         "Scenes"
       ],
       "dependencies": []
+    },
+    {
+      "name": "UI/BagForm",
+      "path": "res://Assets/UI/BagForm.tscn",
+      "type": "PackedScene",
+      "length": 1855,
+      "groups": [
+        "UI"
+      ],
+      "dependencies": []
     }
   ],
   "groups": [
@@ -36,6 +46,12 @@
       "name": "Scenes",
       "assets": [
         "Scenes/Main"
+      ]
+    },
+    {
+      "name": "UI",
+      "assets": [
+        "UI/BagForm"
       ]
     }
   ]

@@ -3,7 +3,7 @@
 把 [EllanJiang/GameFramework](https://github.com/EllanJiang/GameFramework)（MIT）移植到 **Godot 4 + C#**，
 并整合 [SANaoi/RE_BA](https://github.com/SANaoi/RE_BA)（Unity 端扩展项目）里可复用的玩法层实现。
 
-**状态**：核心库 29 个模块全部移植并通过构建；适配层 20 个组件可用（剩余 Debugger）；
+**状态**：核心库 29 个模块全部移植并通过构建；适配层 21 个组件全部可用；
 示例工程已在 **Godot 4.8 (.NET)** 中实际启动、注册组件、收发事件、按名字加载资源。逐模块状态见
 [docs/porting-matrix.md](docs/porting-matrix.md)。
 
@@ -46,12 +46,15 @@ Game Framework Version: 2021.05.31
 Game Version: 0.1.0 (1)
 Godot Version: 4.8-stable (official)
 .NET Version: 10.0.7
-Bootstrap ready, registered components: 20
+Bootstrap ready, registered components: 21
 资源清单初始化完成：2 个资源，3 个资源组，内部资源版本 1。
 LoadAsset success: Scenes/Main -> PackedScene (0.015s)
 物品数据表加载完成：Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope
 拾取事件：ItemId=5000 Count=1 Success=True
 实体 1001 OnShow，节点=CubeEntity
+LOCALIZATION zh loaded=True bag=玩家 start=开始
+LOCALIZATION en loaded=True bag=Player start=Start
+BAG grid refreshed: cells=1 total=1
 demo tick frame=120
 ```
 

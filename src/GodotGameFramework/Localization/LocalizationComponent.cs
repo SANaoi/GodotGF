@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------
+//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -198,10 +198,33 @@ namespace GodotGameFramework.Runtime
             }
         }
 
+        /// <summary>
+        /// 设置本地化辅助器的类型名（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <param name="helperTypeName">辅助器类型名。</param>
+        public void SetLocalizationHelperTypeName(string helperTypeName)
+        {
+            m_LocalizationHelperTypeName = helperTypeName;
+        }
+
+        /// <summary>
+        /// 设置自定义本地化辅助器（优先级高于类型名，必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <param name="localizationHelper">本地化辅助器。</param>
+        public void SetLocalizationHelper(LocalizationHelperBase localizationHelper)
+        {
+            if (localizationHelper == null)
+            {
+                Log.Warning("Localization helper is invalid.");
+                return;
+            }
+
+            m_CustomLocalizationHelper = localizationHelper;
+        }
+
         /// <inheritdoc/>
         public override void _ExitTree()
-        {
-            if (m_LocalizationManager != null)
+        {            if (m_LocalizationManager != null)
             {
                 m_LocalizationManager.ReadDataSuccess -= OnReadDataSuccess;
                 m_LocalizationManager.ReadDataFailure -= OnReadDataFailure;
