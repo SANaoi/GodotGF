@@ -1,0 +1,20 @@
+# build output
+bin/
+obj/
+*.user
+*.suo
+
+# local package cache / download scratch
+packages/
+.nuget/
+.tools/
+tmp/
+
+# reference repositories (cloned by tools/bootstrap-refs.ps1)
+ref/
+
+# godot
+.godot/
+.mono/
+*.import
+export_presets.cfg
