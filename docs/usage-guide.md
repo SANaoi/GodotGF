@@ -1,4 +1,4 @@
-# 使用指南（Godot 4 + C#）
+﻿# 使用指南（Godot 4 + C#）
 
 > 目标：把上游 `UnityGameFramework` 的用法一对一映射到本移植。
 > 除特别说明外，API 名称与上游相同；差异只在"引擎对象"上（`GameObject` → `Node` 等）。
@@ -194,7 +194,45 @@ Godot 的对象只能在主线程创建/访问，所以：
 * 适配层内部已把所有回调包进 `MainThreadDispatcher`；
 * 自己写的异步代码也请使用 `MainThreadDispatcher.Enqueue(() => { ... })` 回到主线程。
 
-## 11. 运行 demo
+## 11. 数据表生成器（RE_BA 工具链的 .NET 重写）
+
+```powershell
+# txt（制表符分隔，4 行表头）→ DRxxx.cs + xxx.bytes
+dotnet run --project tools/DataTableGenerator -- `
+    samples/GodotDemo/GameMain/DataTables/Item.txt `
+    samples/GodotDemo/GameMain/DataTables `
+    GodotDemo.GameMain --name Item
+```
+
+产出与 RE_BA 的 `Item.bytes` **逐字节一致**（61 字节），可直接替换原文件。
+生成的 `DRxxx` 继承 `DataRowBase`，重写文本/二进制两种 `ParseDataRow`。
+
+## 12. 状态机与流程（RE_BA 玩法层）
+
+```csharp
+// 玩家状态机：Finite State Machine 复用框架 FsmComponent
+IFsm<PlayerLogic> fsm = fsmComponent.CreateFsm("Player", this,
+    new PlayerIdleState(), new PlayerMoveState(), new PlayerRunState(),
+    new PlayerDashState(), new PlayerAimState());
+fsm.Start<PlayerIdleState>();
+
+// 启动流程链：ProcedureComponent 负责创建/切换，流程里用 ChangeState<T> 推进
+procedure.SetAvailableProcedureTypeNames(
+    "GameMain.ProcedureLaunch", "GameMain.ProcedurePreload",
+    "GameMain.ProcedureMenu", "GameMain.ProcedureLevel");
+procedure.SetEntranceProcedureTypeName("GameMain.ProcedureLaunch");
+```
+
+状态/流程类都继承框架基类（`FsmState<T>` / `ProcedureBase`），
+游戏程序集里重写生命周期要用 `protected override`（基类是 `protected internal`）。
+
+## 13. 调试器
+
+游戏内按 **F1** 打开调试面板，包含：Console（最近 200 条日志）、Time/FPS、System、Screen、
+Reference Pool、Object Pool、Resource、Settings（主音量/静音/暂停/帧率/语言）。
+日志来源是 `LogHistory` 环形缓冲——Godot 没有全局日志回调，所以在 `DefaultLogHelper` 出口处记录。
+
+## 14. 运行 demo
 
 ```powershell
 # 构建

@@ -15,7 +15,7 @@ godotframework/
 │  └─ GodotGameFramework.Manifest 资源清单模型 + 生成器（无 Godot 依赖，可单测）
 ├─ samples/GodotDemo/             可直接用 Godot 4 打开运行的示例工程
 ├─ tests/GameFramework.Tests/     无第三方依赖的测试运行器（21 个测试）
-├─ tools/                         ResourceManifestBuilder、ApiProbe、变量生成器、参考仓库脚本
+├─ tools/                         ResourceManifestBuilder、DataTableGenerator、ApiProbe、变量生成器、参考仓库脚本
 ├─ docs/                          架构分析、RE_BA 分析、Godot 映射、移植矩阵、使用指南
 └─ ref/                          （gitignore）上游参考仓库
 ```
@@ -27,7 +27,7 @@ godotframework/
 ./tools/bootstrap-refs.ps1
 
 # 2) 构建（离线可完成：NuGet 源已指向本地 packages/）
-dotnet build GodotFramework.sln          # 核心库 + 测试 + 清单库 + 工具
+dotnet build GodotFramework.sln          # 核心库 + 测试 + 清单库 + 工具（含数据表生成器）
 dotnet build src/GodotGameFramework      # Godot 适配层（Godot.NET.Sdk）
 dotnet build samples/GodotDemo           # 示例工程
 
