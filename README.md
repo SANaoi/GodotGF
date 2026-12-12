@@ -1,47 +1,67 @@
 # GodotFramework — GameFramework 的 Godot 4 / C# 移植
 
-本仓库把 [EllanJiang/GameFramework](https://github.com/EllanJiang/GameFramework)（MIT）移植到 **Godot 4 + C#**，
-并整合了 [SANaoi/RE_BA](https://github.com/SANaoi/RE_BA)（Unity 端扩展项目）里有价值的玩法实现。
+把 [EllanJiang/GameFramework](https://github.com/EllanJiang/GameFramework)（MIT）移植到 **Godot 4 + C#**，
+并整合 [SANaoi/RE_BA](https://github.com/SANaoi/RE_BA)（Unity 端扩展项目）里可复用的玩法层实现。
+
+**状态**：核心库 29 个模块全部移植并通过构建；适配层 17 个组件可用；
+示例工程已在 **Godot 4.8 (.NET)** 中实际启动、注册组件、收发事件、按名字加载资源。逐模块状态见
+[docs/porting-matrix.md](docs/porting-matrix.md)。
 
 ```
 godotframework/
 ├─ src/
-│  ├─ GameFramework/            引擎无关核心（netstandard2.1，可同时被 Godot / Unity 引用）
-│  └─ GodotGameFramework/       Godot 适配层（Node 组件，等价于 UnityGameFramework.Runtime）
-├─ samples/
-│  └─ GodotDemo/                可直接用 Godot 4 打开运行的示例工程（含 RE_BA 玩法整合）
-├─ tests/
-│  └─ GameFramework.Tests/      无第三方依赖的测试运行器
-├─ tools/                       构建 / 参考仓库 / 数据表生成等脚本
-├─ docs/                        分析、映射、移植矩阵
-└─ ref/                         （gitignore）上游参考仓库
+│  ├─ GameFramework/              引擎无关核心（netstandard2.1，可同时被 Godot / Unity 引用）
+│  ├─ GodotGameFramework/         Godot 适配层（Node 组件；内含核心库源码，单 DLL 交付）
+│  └─ GodotGameFramework.Manifest 资源清单模型 + 生成器（无 Godot 依赖，可单测）
+├─ samples/GodotDemo/             可直接用 Godot 4 打开运行的示例工程
+├─ tests/GameFramework.Tests/     无第三方依赖的测试运行器（21 个测试）
+├─ tools/                         ResourceManifestBuilder、ApiProbe、变量生成器、参考仓库脚本
+├─ docs/                          架构分析、RE_BA 分析、Godot 映射、移植矩阵、使用指南
+└─ ref/                          （gitignore）上游参考仓库
 ```
 
 ## 快速开始
 
 ```powershell
-# 1) 拉取上游参考仓库（仅分析用）
+# 1) 拉取上游参考仓库（仅分析用，可跳过）
 ./tools/bootstrap-refs.ps1
 
-# 2) 离线构建（本机已验证）
-dotnet build GodotFramework.sln
+# 2) 构建（离线可完成：NuGet 源已指向本地 packages/）
+dotnet build GodotFramework.sln          # 核心库 + 测试 + 清单库 + 工具
+dotnet build src/GodotGameFramework      # Godot 适配层（Godot.NET.Sdk）
+dotnet build samples/GodotDemo           # 示例工程
 
-# 3) 运行测试
+# 3) 测试
 dotnet run --project tests/GameFramework.Tests
+# => passed: 21, failed: 0
 
-# 4) 用 Godot 4 打开 samples/GodotDemo/project.godot
+# 4) 用 Godot 4.8 (.NET) 打开 samples/GodotDemo/project.godot，或 headless 验证
+<godot-mono> --headless --path samples/GodotDemo --quit-after 150
 ```
 
-### 版本说明
+### 已验证的输出
 
-| 组件 | 版本 | 备注 |
+```
+Game Framework Version: 2021.05.31
+Game Version: 0.1.0 (1)
+Godot Version: 4.8-stable (official)
+.NET Version: 10.0.7
+Bootstrap ready, registered components: 16
+资源清单初始化完成：1 个资源，2 个资源组，内部资源版本 1。
+LoadAsset success: Scenes/Main -> PackedScene (0.020s)
+demo tick frame=120
+```
+
+## 版本与目标框架
+
+| 组件 | 值 | 由谁控制 |
 | --- | --- | --- |
-| 核心库目标框架 | `netstandard2.1` | 由 `Directory.Build.props` 的 `GameFrameworkTargetFramework` 控制 |
-| Godot 适配层目标框架 | `net10.0` | 由 `GodotAdapterTargetFramework` 控制 |
-| GodotSharp | `4.8.0` | 由 `GodotSharpVersion` 控制 |
-| 验证用引擎 | Godot 4.8.0 (.NET) | 见 `docs/porting-matrix.md` |
+| 核心库目标框架 | `netstandard2.1` | `Directory.Build.props` 的 `GameFrameworkTargetFramework` |
+| 适配层目标框架 | `net10.0` | `GodotAdapterTargetFramework` |
+| GodotSharp / Godot.NET.Sdk | `4.8.0` | `GodotSharpVersion` / 适配层 csproj |
+| 验证用引擎 | Godot 4.8.0 (.NET) | — |
 
-如果使用 Godot 4.5.x（.NET 8），把 `Directory.Build.props` 中改为：
+使用 Godot 4.5.x（.NET 8）时，把 `Directory.Build.props` 改为：
 
 ```xml
 <GameFrameworkTargetFramework>net8.0</GameFrameworkTargetFramework>
@@ -49,18 +69,20 @@ dotnet run --project tests/GameFramework.Tests
 <GodotSharpVersion>4.5.2</GodotSharpVersion>
 ```
 
-适配层代码刻意只使用 Godot 4.2 以来长期稳定的 API，因此降低版本通常不需要改代码。
+并把 `src/GodotGameFramework/GodotGameFramework.csproj` 的 `Godot.NET.Sdk/4.8.0` 改成 `4.5.2`。
+适配层只使用 Godot 4.2 以来长期稳定的 API，降版本一般不需要改代码。
 
 ## 文档
 
-- [docs/analysis-gameframework.md](docs/analysis-gameframework.md)：上游框架架构分析（模块、依赖、设计模式、组件生命周期）
+- [docs/analysis-gameframework.md](docs/analysis-gameframework.md)：上游框架架构分析（模块、规模、依赖、设计模式）
 - [docs/analysis-re-ba.md](docs/analysis-re-ba.md)：RE_BA 到底扩展了什么，可整合性结论
-- [docs/godot-mapping.md](docs/godot-mapping.md)：Unity → Godot API 映射决策表
-- [docs/porting-matrix.md](docs/porting-matrix.md)：逐模块移植状态与保真度说明
-- [docs/architecture.md](docs/architecture.md)：本移植的工程约定（新增模块请先读这个）
-- [docs/usage-guide.md](docs/usage-guide.md)：在 Godot 中使用各模块的示例代码
+- [docs/godot-mapping.md](docs/godot-mapping.md)：Unity → Godot 映射决策表（含踩坑记录）
+- [docs/architecture.md](docs/architecture.md)：本移植的工程约定与三条硬约束
+- [docs/resource-design.md](docs/resource-design.md)：资源系统替换设计
+- [docs/porting-matrix.md](docs/porting-matrix.md)：逐模块移植状态、保真度、验证记录
+- [docs/usage-guide.md](docs/usage-guide.md)：Godot 中使用各模块的示例代码
 
 ## 许可
 
 - 核心库派生自 GameFramework，遵循 MIT，保留原始版权声明（见 `src/GameFramework/LICENSE.md`）。
-- 适配层与示例为本移植新增，同样以 MIT 发布。
+- 适配层、示例、工具为本移植新增，同样以 MIT 发布。

@@ -145,7 +145,7 @@ namespace GodotGameFramework.Manifest
                 }
 
                 string extension = Path.GetExtension(file);
-                if (!IsIncludedExtension(extension))
+                if (!IsIncludedExtension(file, extension))
                 {
                     continue;
                 }
@@ -256,9 +256,17 @@ namespace GodotGameFramework.Manifest
             return "Resource";
         }
 
-        private bool IsIncludedExtension(string extension)
+        private bool IsIncludedExtension(string file, string extension)
         {
             if (s_ExcludedExtensions.Contains(extension))
+            {
+                return false;
+            }
+
+            // 框架自己生成的清单文件不是资源，避免「生成一次后把上一次的清单也扫进去」。
+            string fileName = Path.GetFileName(file);
+            if (fileName.StartsWith("resource_manifest", StringComparison.OrdinalIgnoreCase)
+                && extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -543,7 +551,7 @@ namespace GodotGameFramework.Manifest
             {
                 // 源码与工程文件不是资源。
                 ".cs", ".gd", ".csproj", ".sln", ".props", ".targets", ".nupkg", ".pdb", ".dll",
-                ".md5", ".tmp", ".bak", ".log", ".txt", ".json", ".godot", ".editorconfig", ".gitignore", ".gitattributes",
+                ".md5", ".tmp", ".bak", ".log", ".godot", ".editorconfig", ".gitignore", ".gitattributes",
                 // Godot 导入管线产物 / 元数据。
                 ".import", ".uid", ".meta", ".translation",
                 // 编辑器临时文件。

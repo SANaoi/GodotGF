@@ -5,12 +5,36 @@
 ## 1. 三层结构
 
 ```
-GameFramework (netstandard2.1)        GodotGameFramework (net10.0, GodotSharp)      GodotDemo (Godot project)
+GameFramework (netstandard2.1)        GodotGameFramework (Godot.NET.Sdk, net10.0)     GodotDemo (Godot project)
 --------------------------------      ----------------------------------------      -------------------------
 纯 C#，零引擎依赖                       Node 组件 + Godot API 适配                      场景、资源、玩法、数据表
-GameFrameworkEntry.Update()           GameEntry._Process(delta) 驱动                   autoload: GameEntry
+GameFrameworkEntry.Update()           GameEntryHost._Process(delta) 驱动               autoload: Bootstrap
 模块 Manager（19 个）                   各 XxxComponent 门面                              Procedures / 玩法脚本
 ```
+
+### 为什么适配层是"单程序集"
+
+`GodotGameFramework.dll` 里同时包含：
+1. **核心库源码**（`src/GameFramework/**/*.cs` 通过 `<Compile Include>` 编入）；
+2. **清单库源码**（`src/GodotGameFramework.Manifest/**/*.cs`）；
+3. **适配层源码**（`src/GodotGameFramework/**/*.cs`）。
+
+原因有两条，都是实测出来的：
+
+* Godot 的构建管线解析不了**传递 `ProjectReference`**（`Godot -> Adapter -> Core` 会静默失败：
+  `_GetProjectReferenceTargetFrameworkProperties` 无诊断地返回失败）；
+* Godot 的 C# 脚本系统依赖 `Godot.SourceGenerators`，而它只随 `Godot.NET.Sdk` 提供。
+
+独立工程 `src/GameFramework`、`src/GodotGameFramework.Manifest` 仍然保留：
+前者给单元测试与 Unity 端复用，后者给清单工具与测试直接引用（都是「源码编入」而非项目引用，
+避开上面第 1 条）。
+
+### 解决方案文件（.sln）的边界
+
+`GodotFramework.sln` 只包含**普通 SDK 工程**（core / tests / manifest / 工具）。
+使用 Godot.NET.Sdk 的工程（`src/GodotGameFramework`、`samples/GodotDemo`）**不能**放进 .sln：
+solution restore 阶段会无诊断失败。它们用 `dotnet build <csproj>` 单独构建，Godot 编辑器也是这样构建的。
+
 
 ### 为什么核心库保持零引擎依赖
 
@@ -25,6 +49,20 @@ GameFrameworkEntry.Update()           GameEntry._Process(delta) 驱动          
 
 ## 2. 组件生命周期（Godot 与 Unity 的差异）
 
+### 2.1 三条实测结论（改代码前必须先看）
+
+1. **适配层必须用 `Godot.NET.Sdk` 构建。**
+   Godot 的 C# 脚本系统依赖 `Godot.SourceGenerators` 给每个 `Node` 子类生成 `ScriptPath` 与
+   lifecycle trampoline。只有 Godot SDK 会引入这个生成器；用普通 `Microsoft.NET.Sdk` + `GodotSharp`
+   包编译出来的类，在引擎里**收不到 `_Ready`/`_Process`**（现象：组件注册表永远是 null，且没有任何报错）。
+2. **组件树要在 `_Ready` 里构建，不能在 autoload 的 `_EnterTree` 里。**
+   在 `_EnterTree` 阶段 `AddChild` 的子节点，`_Ready` 会被推迟到整棵树就绪之后，
+   父节点 `_Ready` 时拿不到它们（实测 `GameEntry.GetComponent<BaseComponent>() == null`）。
+3. **在 `_Ready` 里 `AddChild` 的节点，`_Ready` 是同步触发的。**
+   所以「构建顺序 = 初始化顺序」是可靠的，不需要像 Unity 那样靠 `Awake`/`Start` 两段式错开。
+
+### 2.2 对照表
+
 | Unity | Godot 4 | 说明 |
 | --- | --- | --- |
 | `MonoBehaviour.Awake()` | `Node._Ready()`（子节点先于父节点） | 组件在此注册到 `GameEntry` |
@@ -38,10 +76,14 @@ GameFrameworkEntry.Update()           GameEntry._Process(delta) 驱动          
 
 **生命周期约定**
 
-1. `GameEntry` 以 autoload 单例存在，`_EnterTree` 里先 `GameFrameworkEntry.Update` 才能被调用，`_Process` 驱动轮询。
+1. `GameEntry` 以 autoload 单例存在，`GameEntryHost._Process` 驱动 `GameFrameworkEntry.Update`。
 2. 每个 `GameFrameworkComponent` 在 `_Ready` 中 `GameEntry.RegisterComponent(this)`；`_ExitTree` 中 `UnregisterComponent(this)`。
 3. 组件之间的依赖不要用 `[RequireComponent]`，用 `GameEntry.GetComponent<T>()` 在 `_Ready` 之后解析。
-4. 逻辑时间 `elapseSeconds` 与真实时间 `realElapseSeconds`：默认取 `delta`；可用 `BaseComponent.TimeScale` 缩放逻辑时间。
+4. 逻辑时间 `elapseSeconds` = `_Process` 的 `delta`（受 `Engine.TimeScale` 影响）；
+   真实时间 `realElapseSeconds` 由 `GameEntryHost` 用 `Time.GetTicksUsec()` 单独测量。
+5. 框架日志在 `GameEntryHost._EnterTree` 里就装一个默认 `ILogHelper` 兜底，
+   否则 `BaseComponent` 初始化之前的日志会被静默丢弃。
+
 
 ## 3. 命名与目录约定
 
