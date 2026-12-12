@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    资源清单库：不引用 GodotSharp，也不依赖核心库。
+    这样它既能被 Godot 适配层编入（作为 Resource 模块的一部分），
+    也能被 tests 与 tools/ResourceManifestBuilder 直接引用，
+    从而在没有任何引擎环境的情况下做单元测试与命令行构建。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>GodotGameFramework.Manifest</AssemblyName>
+    <RootNamespace>GodotGameFramework.Manifest</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

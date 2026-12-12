@@ -9,6 +9,8 @@ packages/
 .nuget/
 .tools/
 tmp/
+gen/
+work/
 
 # reference repositories (cloned by tools/bootstrap-refs.ps1)
 ref/
@@ -18,3 +20,7 @@ ref/
 .mono/
 *.import
 export_presets.cfg
+samples/GodotDemo/run/
+
+# logs
+*.log

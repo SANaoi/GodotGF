@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,5 +8,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\GameFramework\GameFramework.csproj" />
+    <!--
+      清单库源码直接编入测试程序集，而不是 ProjectReference：
+      本机的 MSBuild/NuGet 组合在「测试工程 -> Manifest 工程」这条链上会静默失败
+      （_GetAllRestoreProjectPathItems 无诊断信息地返回失败）。
+      清单库本身没有任何依赖，直接编入不影响测试的独立性。
+    -->
+    <Compile Include="..\..\src\GodotGameFramework.Manifest\**\*.cs"
+             Exclude="..\..\src\GodotGameFramework.Manifest\obj\**;..\..\src\GodotGameFramework.Manifest\bin\**" />
   </ItemGroup>
 </Project>

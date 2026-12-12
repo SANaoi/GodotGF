@@ -1,13 +1,27 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Godot.NET.Sdk/4.8.0">
   <PropertyGroup>
     <TargetFramework>$(GodotAdapterTargetFramework)</TargetFramework>
     <AssemblyName>GodotGameFramework</AssemblyName>
     <RootNamespace>GodotGameFramework</RootNamespace>
+    <Description>GameFramework 的 Godot 4 / C# 适配层（内含引擎无关的核心库源码）。</Description>
+    <GodotProjectDir>$(MSBuildProjectDirectory)/</GodotProjectDir>
   </PropertyGroup>
+
+  <!--
+    为什么是单程序集（而不是 Godot -> Adapter -> Core 的引用链）：
+    1. Godot 的构建管线解析不了「传递 ProjectReference」，链路一深就报 GetTargetFrameworks 失败；
+    2. Godot 的 C# 脚本系统依赖 Godot.SourceGenerators 为每个 Node 子类生成 ScriptPath 与
+       lifecycle trampoline，只有 Godot.NET.Sdk 会引入这个生成器。缺少生成器时，
+       继承 GameFrameworkComponent 的组件在引擎里收不到 _Ready/_Process（实测）。
+    因此核心库源码与清单库源码都直接编入本程序集。独立工程 src/GameFramework、
+    src/GodotGameFramework.Manifest 仍然保留，供单元测试、工具与 Unity 端复用。
+  -->
   <ItemGroup>
-    <PackageReference Include="GodotSharp" Version="$(GodotSharpVersion)" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\GameFramework\GameFramework.csproj" />
+    <Compile Include="..\GameFramework\**\*.cs"
+             Exclude="..\GameFramework\obj\**;..\GameFramework\bin\**;..\GameFramework\.godot\**"
+             LinkBase="GameFramework" />
+    <Compile Include="..\GodotGameFramework.Manifest\**\*.cs"
+             Exclude="..\GodotGameFramework.Manifest\obj\**;..\GodotGameFramework.Manifest\bin\**;..\GodotGameFramework.Manifest\.godot\**"
+             LinkBase="Manifest" />
   </ItemGroup>
 </Project>

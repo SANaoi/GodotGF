@@ -8,7 +8,7 @@
   -->
   <PropertyGroup>
     <GameFrameworkTargetFramework Condition="'$(GameFrameworkTargetFramework)' == ''">netstandard2.1</GameFrameworkTargetFramework>
-    <LangVersion>9.0</LangVersion>
+    <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -16,6 +16,12 @@
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
     <NoWarn>$(NoWarn);SYSLIB0050;SYSLIB0051;CS0618;CS0169;CS0414;CS0649;CS1591</NoWarn>
     <Deterministic>true</Deterministic>
+    <!--
+      ENABLE_LOG 打开 GameFramework 日志门面（Log.Info 等带 [Conditional] 的方法）。
+      上游在 Unity 里通过 Scripting Define Symbols 配置；这里默认打开 Info 及以上。
+      如需关闭日志发布，把这一行去掉即可（编译器会完全移除日志调用，零开销）。
+    -->
+    <DefineConstants>$(DefineConstants);ENABLE_LOG</DefineConstants>
       <GodotSharpVersion Condition="'$(GodotSharpVersion)' == ''">4.8.0</GodotSharpVersion>
     <GodotAdapterTargetFramework Condition="'$(GodotAdapterTargetFramework)' == ''">net10.0</GodotAdapterTargetFramework>
   </PropertyGroup>

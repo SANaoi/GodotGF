@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "applicableGameVersion": "0.1.0",
+  "internalResourceVersion": 1,
+  "currentVariant": "",
+  "assets": [
+    {
+      "name": "Scenes/Main",
+      "path": "res://Scenes/Main.tscn",
+      "type": "PackedScene",
+      "length": 974,
+      "groups": [
+        "Scenes"
+      ],
+      "dependencies": []
+    }
+  ],
+  "groups": [
+    {
+      "name": "Scenes",
+      "assets": [
+        "Scenes/Main"
+      ]
+    }
+  ]
+}

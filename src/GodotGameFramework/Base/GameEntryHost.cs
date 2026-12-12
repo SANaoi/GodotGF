@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+﻿//------------------------------------------------------------
 // Game Framework - Godot port
 // Copyright © 2013-2021 Jiang Yin (original Game Framework)
 // Homepage: https://gameframework.cn/
@@ -50,6 +50,12 @@ namespace GodotGameFramework.Runtime
             Instance = this;
             ProcessMode = ProcessModeEnum.Always;
             m_LastRealTimeSeconds = Now();
+
+            // 先装一个默认日志辅助器：组件是子节点、_Ready 晚于本节点，
+            // 若不在这里兜底，框架启动早期的日志（含 BaseComponent 的类型解析错误）会被静默丢弃。
+            // BaseComponent 初始化后可以按配置换成自定义 ILogHelper。
+            GameFrameworkLog.SetLogHelper(new DefaultLogHelper());
+            Godot.GD.Print("HOST: log helper installed");
         }
 
         /// <inheritdoc/>

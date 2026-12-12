@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    资源清单生成工具（纯 .NET 控制台，不依赖 Godot）。
+    用法与设计见 tools/ResourceManifestBuilder/Program.cs 与 docs/resource-design.md。
+
+    说明：这里把清单库源码直接编入工具，而不是 ProjectReference。
+    本机的 MSBuild/NuGet 组合在「工具 -> Manifest 工程」这条引用链上会静默失败
+    （restore 阶段无诊断信息地返回失败），直接编入即可规避，且清单库没有任何依赖。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ResourceManifestBuilder</AssemblyName>
+    <RootNamespace>ResourceManifestBuilder</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\GodotGameFramework.Manifest\**\*.cs"
+             Exclude="..\..\src\GodotGameFramework.Manifest\obj\**;..\..\src\GodotGameFramework.Manifest\bin\**" />
+  </ItemGroup>
+</Project>
