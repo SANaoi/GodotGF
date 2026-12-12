@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GameFrameworkTargetFramework)</TargetFramework>
+    <AssemblyName>GameFramework</AssemblyName>
+    <RootNamespace>GameFramework</RootNamespace>
+    <Description>Engine-agnostic core of the Game Framework, ported to modern .NET for use with Godot 4 / C#.</Description>
+    <AssemblyTitle>Game Framework (Godot port core)</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <Company>Jiang Yin (original), GameFramework Godot port</Company>
+    <Product>GameFramework</Product>
+  </PropertyGroup>
+</Project>
