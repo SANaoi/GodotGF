@@ -65,9 +65,9 @@
 
 ### 已知问题（Godot 4.8 实测）
 
-1. **同一帧内隐藏实体会与资源轮询重入**：在 `_Process` 里直接 `HideEntity` 并卸载实例时，
-   headless 下退出流程可能卡住。请把 `HideEntity` 放到输入回调、状态机切换或帧末执行
-   （demo 现在只在关闭时隐藏实体）。
+1. **不要在「显示成功的同一帧」里隐藏实体**：`ShowEntity` 的成功回调里立刻 `HideEntity`，
+   会与资源加载器的轮询重入，headless 下可能卡住。让出一帧再隐藏即可
+   （`SelfTest.tscn` 的 `entity show → next frame → entity hide` 已作为回归用例，稳定通过）。
 2. **`Godot.NET.Sdk` 工程不能放进 .sln**：solution restore 会无诊断失败，需单独 `dotnet build`。
 3. **框架关闭过程中的异常**：若实体正处于「加载/隐藏中间态」退出，核心库可能抛
    `Entity group '...' not exists`；适配层已在 `GameEntryHost._ExitTree` 捕获并记录，不影响退出。
@@ -98,24 +98,63 @@
 
 ## 4. 验证记录
 
-```text
-# 核心库 + 适配层构建
-dotnet build src/GameFramework                 → 0 warning, 0 error (netstandard2.1)
-dotnet build src/GodotGameFramework            → 0 error (Godot.NET.Sdk 4.8, net10.0)
+一键脚本（本机实测 `ALL CHECKS PASSED`）：
 
-# 测试
-dotnet run --project tests/GameFramework.Tests → passed: 21, failed: 0
+```powershell
+tools\verify.cmd <godot-mono-console.exe>
+# [1/6] 解决方案构建（核心库 + 测试 + 清单库 + 两个工具）
+# [2/6] 适配层构建（Godot.NET.Sdk）
+# [3/6] 示例工程构建
+# [4/6] 离线单元测试：passed: 21, failed: 0
+# [5/6] Godot 运行时自检：passed=16, failed=0（退出码 0）
+# [6/6] demo headless 冒烟
+```
 
-# Godot 4.8 运行时（headless）
-Godot_v4.8-stable_mono_win64 --headless --path samples/GodotDemo --quit-after 150
-  Game Framework Version: 2021.05.31
-  Game Version: 0.1.0 (1)
-  Godot Version: 4.8-stable (official)
-  .NET Version: 10.0.7
-  Bootstrap ready, registered components: 16
-  资源清单初始化完成：1 个资源，2 个资源组，内部资源版本 1。
-  LoadAsset success: Scenes/Main -> PackedScene (0.020s)
-  demo tick frame=120
+### 4.1 运行时自检（`Assets/SelfTest.tscn`）
+
+`godot --headless --path samples/GodotDemo --scene res://Assets/SelfTest.tscn`
+在真实引擎里逐项断言，全部通过才返回 0：
+
+```
+SELFTEST PASS: components registered (21/21)
+SELFTEST PASS: event fire/subscribe (received=123)
+SELFTEST PASS: reference pool reuse+clear (value=0)
+SELFTEST PASS: config parse (component=True)
+SELFTEST PASS: setting write/read
+SELFTEST PASS: resource initialized
+SELFTEST PASS: resource load by name (PackedScene)
+SELFTEST PASS: data table read+parse (Item.Envelope)
+SELFTEST PASS: localization xml zh/en (zh=玩家 en=Player)
+SELFTEST PASS: entity show
+SELFTEST PASS: entity hide
+SELFTEST PASS: fsm lifecycle (started=True moved=True)
+SELFTEST PASS: ui form open
+SELFTEST PASS: ui form close
+SELFTEST PASS: procedure chain reaches Level (ProcedureLevel)
+SELFTEST PASS: debugger windows registered (8)
+==== GameFramework self test done: passed=16 failed=0 ====
+```
+
+这 16 项覆盖了「组件注册 / 事件 / 引用池 / 配置 / 设置 / 资源 / 数据表 / 本地化 / 实体 / FSM / UI / 流程 / 调试器」，
+即适配层 21 个模块里所有可离线验证的行为。
+
+### 4.2 demo 冒烟（`--quit-after 200`）
+
+```
+Bootstrap ready, BaseComponent registered: True
+LOCALIZATION zh loaded=True bag=玩家 / en loaded=True bag=Player
+实体 1001 OnShow，节点=CubeEntity
+BAG grid refreshed: cells=1 total=1
+LoadAsset success: Scenes/Main -> PackedScene (0.072s)
+PROCEDURE Level: enter level (chain finished)
+玩家状态： Idle -> Move -> Run -> Dash -> Idle -> Aim -> Idle
+```
+
+### 4.3 数据表生成器回归
+
+```
+tools/DataTableGenerator Item.txt → Item.bytes
+generated=61 reference=61 identical=True
 ```
 
 ## 5. RE_BA 整合状态

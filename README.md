@@ -35,7 +35,11 @@ dotnet build samples/GodotDemo           # 示例工程
 dotnet run --project tests/GameFramework.Tests
 # => passed: 21, failed: 0
 
-# 4) 用 Godot 4.8 (.NET) 打开 samples/GodotDemo/project.godot，或 headless 验证
+# 4) 一键验证（构建 + 21 个单测 + 16 项运行时自检 + demo 冒烟）
+tools\verify.cmd <godot-mono-console.exe>
+
+# 5) 用 Godot 4.8 (.NET) 打开 samples/GodotDemo/project.godot，或单独跑自检
+<godot-mono> --headless --path samples/GodotDemo --scene res://Assets/SelfTest.tscn
 <godot-mono> --headless --path samples/GodotDemo --quit-after 150
 ```
 

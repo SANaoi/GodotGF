@@ -35,6 +35,14 @@
       "dependencies": []
     },
     {
+      "name": "SelfTest",
+      "path": "res://Assets/SelfTest.tscn",
+      "type": "PackedScene",
+      "length": 196,
+      "groups": [],
+      "dependencies": []
+    },
+    {
       "name": "UI/BagForm",
       "path": "res://Assets/UI/BagForm.tscn",
       "type": "PackedScene",
