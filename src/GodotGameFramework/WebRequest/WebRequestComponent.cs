@@ -35,7 +35,7 @@ namespace GodotGameFramework.Runtime
     /// 代理辅助器的回调也经 <see cref="MainThreadDispatcher"/> 回主线程。
     /// </para>
     /// </remarks>
-    public sealed partial class WebRequestComponent : GameFrameworkComponent
+    public partial class WebRequestComponent : GameFrameworkComponent
     {
         private const string DefaultWebRequestAgentHelperTypeName = "GodotGameFramework.Runtime.HttpWebRequestAgentHelper";
 
@@ -43,19 +43,19 @@ namespace GodotGameFramework.Runtime
         private readonly List<IWebRequestAgentHelper> m_WebRequestAgentHelpers = new List<IWebRequestAgentHelper>();
 
         [Export]
-        private NodePath m_InstanceRoot = null;
+        protected NodePath m_InstanceRoot = null;
 
         [Export]
-        private string m_WebRequestAgentHelperTypeName = DefaultWebRequestAgentHelperTypeName;
+        protected string m_WebRequestAgentHelperTypeName = DefaultWebRequestAgentHelperTypeName;
 
         [Export]
-        private int m_WebRequestAgentHelperCount = 1;
+        protected int m_WebRequestAgentHelperCount = 1;
 
         [Export]
-        private float m_Timeout = 30f;
+        protected float m_Timeout = 30f;
 
         [Export]
-        private Godot.Collections.Dictionary<string, string> m_DefaultHeaders = null;
+        protected Godot.Collections.Dictionary<string, string> m_DefaultHeaders = null;
 
         /// <summary>
         /// Web 请求开始事件。

@@ -21,7 +21,7 @@ namespace GodotGameFramework.Runtime
     /// Godot 版保持完全一致的转发形态，没有引入任何引擎相关逻辑，
     /// 因此状态机的创建、切换、销毁时机与上游逐行相同。
     /// </remarks>
-    public sealed partial class FsmComponent : GameFrameworkComponent
+    public partial class FsmComponent : GameFrameworkComponent
     {
         private IFsmManager m_FsmManager = null;
 

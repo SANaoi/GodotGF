@@ -321,7 +321,7 @@ namespace GodotGameFramework.Runtime
                 return HasAssetResult.NotReady;
             }
 
-            ManifestAsset info = m_Manifest.GetAsset(assetName);
+            ManifestAsset info = ResolveAssetInfo(assetName);
             if (info == null)
             {
                 return HasAssetResult.NotExist;
@@ -498,7 +498,7 @@ namespace GodotGameFramework.Runtime
                 return;
             }
 
-            ManifestAsset info = m_Manifest.GetAsset(binaryAssetName);
+            ManifestAsset info = ResolveAssetInfo(binaryAssetName, isBinary: true);
             if (info == null)
             {
                 FailBinary(binaryAssetName, LoadResourceStatus.NotExist, string.Format("二进制资源 '{0}' 不在资源清单中。", binaryAssetName), loadBinaryCallbacks, userData);
@@ -837,7 +837,7 @@ namespace GodotGameFramework.Runtime
                 return;
             }
 
-            ManifestAsset info = m_Manifest.GetAsset(assetName);
+            ManifestAsset info = ResolveAssetInfo(assetName);
             if (info == null)
             {
                 FailTaskDirect(task, LoadResourceStatus.NotExist, string.Format("资源 '{0}' 不在资源清单中。", assetName));
@@ -1262,7 +1262,7 @@ namespace GodotGameFramework.Runtime
                 return null;
             }
 
-            return m_Manifest.GetAsset(binaryAssetName);
+            return ResolveAssetInfo(binaryAssetName, isBinary: true);
         }
 
         private byte[] ReadBinaryAll(string binaryAssetName)

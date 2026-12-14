@@ -8,7 +8,7 @@
 GameFramework (netstandard2.1)        GodotGameFramework (Godot.NET.Sdk, net10.0)     GodotDemo (Godot project)
 --------------------------------      ----------------------------------------      -------------------------
 纯 C#，零引擎依赖                       Node 组件 + Godot API 适配                      场景、资源、玩法、数据表
-GameFrameworkEntry.Update()           GameEntryHost._Process(delta) 驱动               autoload: Bootstrap
+GameFrameworkEntry.Update()           GameEntryHost._Process(delta) 驱动               autoload: GameFramework (Bootstrap.cs)
 模块 Manager（19 个）                   各 XxxComponent 门面                              Procedures / 玩法脚本
 ```
 
@@ -55,11 +55,11 @@ solution restore 阶段会无诊断失败。它们用 `dotnet build <csproj>` �
    Godot 的 C# 脚本系统依赖 `Godot.SourceGenerators` 给每个 `Node` 子类生成 `ScriptPath` 与
    lifecycle trampoline。只有 Godot SDK 会引入这个生成器；用普通 `Microsoft.NET.Sdk` + `GodotSharp`
    包编译出来的类，在引擎里**收不到 `_Ready`/`_Process`**（现象：组件注册表永远是 null，且没有任何报错）。
-2. **组件树要在 `_Ready` 里构建，不能在 autoload 的 `_EnterTree` 里。**
-   在 `_EnterTree` 阶段 `AddChild` 的子节点，`_Ready` 会被推迟到整棵树就绪之后，
-   父节点 `_Ready` 时拿不到它们（实测 `GameEntry.GetComponent<BaseComponent>() == null`）。
-3. **在 `_Ready` 里 `AddChild` 的节点，`_Ready` 是同步触发的。**
-   所以「构建顺序 = 初始化顺序」是可靠的，不需要像 Unity 那样靠 `Awake`/`Start` 两段式错开。
+2. **框架组件在 `Bootstrap._Ready()` 中按顺序代码装配。**
+   `Bootstrap` 继承 `GameEntryHost` 并作为 autoload 挂在根节点；在 `_Ready()` 中 `AddChild` 添加的各组件子节点会同步执行各自 `_Ready()`，因此装配顺序即初始化顺序（`Base` 排在最前，`Procedure` 排在最后）。
+3. **依赖其他组件的流程延迟到首帧启动。**
+   Godot 的子节点 `_Ready` 先于父节点，且兄弟节点按场景顺序执行；`Procedure` 等一帧后再进入入口流程，
+   因此流程使用组件时注册表已就绪。
 
 ### 2.2 对照表
 
@@ -69,14 +69,15 @@ solution restore 阶段会无诊断失败。它们用 `dotnet build <csproj>` �
 | `MonoBehaviour.Update()` | `Node._Process(double delta)` | 每帧 |
 | `MonoBehaviour.FixedUpdate()` | `Node._PhysicsProcess(double delta)` | 物理帧 |
 | `MonoBehaviour.OnDestroy()` | `Node._ExitTree()` / `_Notification(NotificationPredelete)` | 注销 |
-| `SceneManager.LoadScene` | `GetTree().ChangeSceneToPacked()` / `ChangeSceneToFile()` | |
+| `SceneManager.LoadScene` | `SceneComponent.LoadScene()`，实例化到 `SceneRoot` | 允许新旧场景短暂共存；加载成功后由流程卸载旧场景 |
 | `DontDestroyOnLoad` | autoload（`project.godot` 的 `[autoload]`） | |
 | `Application.Quit()` | `GetTree().Quit()` | |
 | `Time.deltaTime` | `_Process` 的 `delta` | |
 
 **生命周期约定**
 
-1. `GameEntry` 以 autoload 单例存在，`GameEntryHost._Process` 驱动 `GameFrameworkEntry.Update`。
+1. `GameFramework`（`Bootstrap.cs`）以 autoload 单例存在，`GameEntryHost._Process` 驱动 `GameFrameworkEntry.Update`；
+   静态组件查询 API 仍叫 `GameEntry`，例如 `GameEntry.GetComponent<ResourceComponent>()`。
 2. 每个 `GameFrameworkComponent` 在 `_Ready` 中 `GameEntry.RegisterComponent(this)`；`_ExitTree` 中 `UnregisterComponent(this)`。
 3. 组件之间的依赖不要用 `[RequireComponent]`，用 `GameEntry.GetComponent<T>()` 在 `_Ready` 之后解析。
 4. 逻辑时间 `elapseSeconds` = `_Process` 的 `delta`（受 `Engine.TimeScale` 影响）；

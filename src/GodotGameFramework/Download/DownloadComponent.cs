@@ -35,7 +35,7 @@ namespace GodotGameFramework.Runtime
     /// <see cref="IDownloadAgentHelper"/> 实现（参见 <see cref="HttpDownloadAgentHelper"/> 的说明）。
     /// </para>
     /// </remarks>
-    public sealed partial class DownloadComponent : GameFrameworkComponent
+    public partial class DownloadComponent : GameFrameworkComponent
     {
         private const int OneMegaBytes = 1024 * 1024;
         private const string DefaultDownloadAgentHelperTypeName = "GodotGameFramework.Runtime.HttpDownloadAgentHelper";
@@ -44,22 +44,22 @@ namespace GodotGameFramework.Runtime
         private readonly List<IDownloadAgentHelper> m_DownloadAgentHelpers = new List<IDownloadAgentHelper>();
 
         [Export]
-        private NodePath m_InstanceRoot = null;
+        protected NodePath m_InstanceRoot = null;
 
         [Export]
-        private string m_DownloadAgentHelperTypeName = DefaultDownloadAgentHelperTypeName;
+        protected string m_DownloadAgentHelperTypeName = DefaultDownloadAgentHelperTypeName;
 
         [Export]
-        private int m_DownloadAgentHelperCount = 3;
+        protected int m_DownloadAgentHelperCount = 3;
 
         [Export]
-        private float m_Timeout = 30f;
+        protected float m_Timeout = 30f;
 
         [Export]
-        private int m_FlushSize = OneMegaBytes;
+        protected int m_FlushSize = OneMegaBytes;
 
         [Export]
-        private bool m_ResolveDownloadPath = true;
+        protected bool m_ResolveDownloadPath = true;
 
         /// <summary>
         /// 下载开始事件。

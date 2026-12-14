@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Godot Demo (C# Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build GodotDemo",
+      "program": "${env:GODOT4}",
+      "args": [
+        "--path",
+        "${workspaceFolder}/samples/GodotDemo"
+      ],
+      "cwd": "${workspaceFolder}/samples/GodotDemo",
+      "stopAtEntry": false
+    }
+  ]
+}

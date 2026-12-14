@@ -39,12 +39,12 @@
 | ObjectPool | A | 3 / 1,522 | `ObjectBase : Node`，生命周期回调保留 |
 | WebRequest | B | 8 / 1,694 | `HttpClient` 实现；Web 导出不可用（需 `HTTPRequest`） |
 | Download | B | 7 / 1,433 | `HttpClient` + `Range` 断点续传；Web 导出不可用 |
-| Resource | B | 11 / 5,636 | 清单 JSON + `ResourceLoader`；无 AssetBundle/二进制版本清单；更新以 pck 为单位 |
+| Resource | B | 11 / 5,636 | 清单 JSON + `ResourceLoader`；开发模式支持清单缺失时自动回退直读 `res://`；无 AssetBundle/二进制版本清单；更新以 pck 为单位 |
 | Entity | B | 11 / 2,462 | 实体节点 = `Node`（实例根节点的子节点）；`EntityLogic` 为普通类；挂点用 `Reparent`；24 个 `AttachEntity` 重载全部还原 |
 | Scene | B | 3 / 903 | `PackedScene` 实例化 + 挂 `SceneRoot`（多场景共存），不用 `ChangeSceneToPacked` |
 | Sound | B | 12 / 2,866 | 播放节点 = `AudioStreamPlayer(2D/3D)`；`AudioMixer` → 音频总线；12 个 `PlaySound` 重载 |
 | UI | B | 11 / 2,387 | UI 组 = `CanvasLayer` + `Control` 根；组深度→`Layer`，组内深度→`ZIndex`；关闭复用对象池 |
-| Debugger | B | 3 / 1,300 | Godot 自绘面板（F1）：Console/Time/System/Screen/ReferencePool/ObjectPool/Resource/Settings 八个窗口；日志来自 `LogHistory` 环形缓冲 |
+| Debugger | B | 3 / 1,550 | Godot 自绘面板（F1）：Console/Time/Procedure/Event/DataNode/FSM/Entity&UI/ReferencePool/ObjectPool/Resource/System/Screen/Settings 共 13 个实时窗口 |
 
 适配层合计：**21 个组件**（Debugger 已补齐）、约 37,000 行（含由 agents 移植的约 26,000 行）。
 
@@ -77,28 +77,34 @@
 
 ## 3. 示例层（samples/GodotDemo）
 
+本轮 Godot 4.8 .NET 验证包括 Demo 构建（0 错误）、运行时自检（16/16 通过）和 headless Demo 进入关卡；数据表生成器的逐字节回归是历史记录。
+
 | 内容 | 状态 |
 | --- | --- |
-| Godot 4.8 工程（`project.godot`、autoload `Bootstrap`、主场景） | ✅ 可运行 |
+| Godot 4.8 工程（`project.godot`、autoload `GameFramework` → `Bootstrap.cs` 强类型纯代码装配） | 已构建并运行 |
+| `Bootstrap.cs` 按序装配 21 个组件、`GameEntry.<Component>` 静态快捷入口与 `AssetUtility` | 已运行 |
+| Procedure 流程（Launch → Preload → ChangeScene → Menu → ChangeScene → Level） | 自检 16/16 通过；headless Demo 到达 Level |
+| 玩家 EntityLogic 与 `PlayerActor` 场景节点分离；玩家和拾取物由 `ShowEntity` 动态生成 | Demo headless 运行通过 |
+| 菜单、关卡交互、拾取、背包和三语 HUD | 背包带物品打开通过自检；桌面拾取建议在编辑器中体验 |
 | 21 个组件挂载并初始化 | ✅ 启动日志确认 |
 | 事件收发（每 30 帧 Fire，下一帧回调） | ✅ |
 | 资源清单生成（`tools/ResourceManifestBuilder`）+ 按名字加载 `PackedScene` | ✅ `LoadAsset success: Scenes/Main -> PackedScene` |
 | **RE_BA 数据表**：`GameMain/DataTables/Item.bytes`（直接复用 RE_BA 产物）+ `DRItem` 行类 | ✅ `Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope` |
 | **RE_BA 背包**：`PlayerInventory` / `InventoryItemStack`（修正了每帧查表的问题） | ✅ 拾取后 HUD 更新 |
 | **RE_BA 拾取事件**：`PickupItemEventArgs`（走引用池） | ✅ `拾取事件：ItemId=5000 Count=1 Success=True` |
-| **实体模块**：`EntityComponent.ShowEntity<CubeLogic>` + 资源名加载 + `OnShow` 生命周期 | ✅ `实体 1001 OnShow，节点=CubeEntity` |
+| **实体模块**：`EntityComponent.ShowEntity<CubeLogic>` + 资源名加载 + `OnShow` 生命周期 | 原验证：`实体 1001 OnShow，节点=CubeEntity` |
 | 一键验证脚本 `tools/verify.cmd` | ✅ `ALL CHECKS PASSED` |
 | **RE_BA UI 框架层**：`BagFormLogic : UIFormLogic` + `GridContainer` 动态格子 + 关闭按钮 | ✅ `BAG grid refreshed: cells=1 total=1` |
 | **RE_BA XML 本地化**：`XmlLocalizationHelper`（继承默认辅助器，只重写文本解析）+ 中英字典切换 | ✅ `zh bag=玩家 / en bag=Player` |
 | **RE_BA 玩家 FSM**：Idle/Move/Run/Dash/Aim 五状态（冲刺 > 瞄准 > 奔跑 > 移动 > 待机），键盘输入 + headless 脚本输入 | ✅ `PlayerIdleState -> Move -> Run -> Dash -> Idle -> Aim -> Idle` |
-| **RE_BA Procedures**：Launch → Preload（等资源清单）→ Menu → Level | ✅ `PROCEDURE Launch/Preload/Menu/Level` |
+| **RE_BA Procedures**：Launch → Preload（等资源清单）→ Menu（等开始事件）→ Level | 原验证记录；本轮增加了菜单事件门控 |
 | **RE_BA 数据表生成器**：`tools/DataTableGenerator`（txt → DR 类 + bytes），产出与 RE_BA 的 `Item.bytes` **逐字节一致** | ✅ `generated=61 reference=61 identical=True` |
 
 
 
 ## 4. 验证记录
 
-一键脚本（本机实测 `ALL CHECKS PASSED`）：
+一键验证脚本的历史记录如下；本轮的运行时自检与场景流程另行单独执行：
 
 ```powershell
 tools\verify.cmd <godot-mono-console.exe>
@@ -131,7 +137,7 @@ SELFTEST PASS: fsm lifecycle (started=True moved=True)
 SELFTEST PASS: ui form open
 SELFTEST PASS: ui form close
 SELFTEST PASS: procedure chain reaches Level (ProcedureLevel)
-SELFTEST PASS: debugger windows registered (8)
+SELFTEST PASS: debugger windows registered (9)
 ==== GameFramework self test done: passed=16 failed=0 ====
 ```
 
@@ -142,12 +148,13 @@ SELFTEST PASS: debugger windows registered (8)
 
 ```
 Bootstrap ready, BaseComponent registered: True
-LOCALIZATION zh loaded=True bag=玩家 / en loaded=True bag=Player
+PROCEDURE Launch: game=0.1.0 framework=2021.05.31
+PROCEDURE Preload done: ready=True elapsed=0.001s
+PROCEDURE Menu: waiting for Start button
+PROCEDURE Level: loading game scene
+PROCEDURE Level: game scene loaded in 0.015s
+物品数据表加载完成：Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope
 实体 1001 OnShow，节点=CubeEntity
-BAG grid refreshed: cells=1 total=1
-LoadAsset success: Scenes/Main -> PackedScene (0.072s)
-PROCEDURE Level: enter level (chain finished)
-玩家状态： Idle -> Move -> Run -> Dash -> Idle -> Aim -> Idle
 ```
 
 ### 4.3 数据表生成器回归
@@ -166,7 +173,7 @@ generated=61 reference=61 identical=True
 | 数据表工具链 | ✅ | `tools/DataTableGenerator`（txt → `DRxxx.cs` + `.bytes`，与 RE_BA 产物逐字节一致） |
 | 背包 / 拾取 | ✅ | `GameMain/Scripts/Data/PlayerInventory.cs`、`Event/PickupItemEventArgs.cs`、`UI/BagFormLogic.cs` |
 | 玩家 FSM | ✅ | `GameMain/Scripts/Player/PlayerFsmStates.cs`（Idle/Move/Run/Dash/Aim） |
-| Procedures 启动链 | ✅ | `GameMain/Scripts/Procedures/GameProcedures.cs`（Launch → Preload → Menu → Level） |
+| Procedures 启动链 | ✅ | `GameMain/Scripts/Procedures/ProcedureLaunch.cs`、`ProcedurePreload.cs`、`ProcedureChangeScene.cs`、`ProcedureMenu.cs`、`ProcedureLevel.cs` |
 | 三语本地化 | ✅ | `GameMain/Scripts/Localization/XmlLocalizationHelper.cs` + RE_BA 字典原文件 |
 | UI 框架层 | ✅（简化版） | `BagFormLogic : UIFormLogic`；RE_BA 的 UGUI 专属能力（CanvasGroup 淡入、Raycaster）用 Godot 的 `Control`/`CanvasLayer` 等价实现 |
 | 角色展示动画 / Timeline / InputSystem 插件 | ❌ 不适用 | 依赖 Unity 的 Timeline / InputSystem / UGUI，Godot 侧需另做，不在本次范围 |

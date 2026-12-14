@@ -41,7 +41,7 @@ namespace GodotGameFramework.Runtime
     /// 所以顺序可控，不需要上游那种“靠 Start 错开”的写法）。
     /// </para>
     /// </remarks>
-    public sealed partial class SoundComponent : GameFrameworkComponent
+    public partial class SoundComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
 
@@ -55,38 +55,48 @@ namespace GodotGameFramework.Runtime
 
         private readonly Dictionary<int, PlaySoundInfo> m_PlaySoundInfos = new Dictionary<int, PlaySoundInfo>();
 
+        [ExportGroup("Events")]
         [Export]
-        private bool m_EnablePlaySoundUpdateEvent = false;
+        protected bool m_EnablePlaySoundUpdateEvent = false;
 
         [Export]
-        private bool m_EnablePlaySoundDependencyAssetEvent = false;
+        protected bool m_EnablePlaySoundDependencyAssetEvent = false;
+
+        [ExportGroup("Audio")]
+        [Export]
+        protected SoundSpatialMode m_SpatialMode = SoundSpatialMode.TwoD;
 
         [Export]
-        private SoundSpatialMode m_SpatialMode = SoundSpatialMode.TwoD;
+        protected string m_MasterBus = "Master";
+
+        [ExportGroup("Helpers")]
+        [Export]
+        protected string m_SoundHelperTypeName = "GodotGameFramework.Runtime.DefaultSoundHelper";
 
         [Export]
-        private string m_MasterBus = "Master";
+        protected SoundHelperBase m_CustomSoundHelper = null;
 
         [Export]
-        private string m_SoundHelperTypeName = "GodotGameFramework.Runtime.DefaultSoundHelper";
+        protected string m_SoundGroupHelperTypeName = "GodotGameFramework.Runtime.DefaultSoundGroupHelper";
 
         [Export]
-        private SoundHelperBase m_CustomSoundHelper = null;
+        protected SoundGroupHelperBase m_CustomSoundGroupHelper = null;
 
         [Export]
-        private string m_SoundGroupHelperTypeName = "GodotGameFramework.Runtime.DefaultSoundGroupHelper";
+        protected string m_SoundAgentHelperTypeName = "GodotGameFramework.Runtime.GodotSoundAgentHelper";
 
         [Export]
-        private SoundGroupHelperBase m_CustomSoundGroupHelper = null;
+        protected SoundAgentHelperBase m_CustomSoundAgentHelper = null;
 
+        [ExportGroup("Sound Groups")]
         [Export]
-        private string m_SoundAgentHelperTypeName = "GodotGameFramework.Runtime.GodotSoundAgentHelper";
+        protected Godot.Collections.Array<SoundGroupSetting> m_SoundGroups = new Godot.Collections.Array<SoundGroupSetting>();
 
-        [Export]
-        private SoundAgentHelperBase m_CustomSoundAgentHelper = null;
-
-        [Export]
-        private Godot.Collections.Array<SoundGroupSetting> m_SoundGroups = new Godot.Collections.Array<SoundGroupSetting>();
+        /// <summary>以强类型方式设置声音辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetSoundHelper<THelper>() where THelper : SoundHelperBase
+        {
+            m_SoundHelperTypeName = typeof(THelper).FullName;
+        }
 
         /// <summary>
         /// 播放声音成功事件（Godot 惯用出口）。

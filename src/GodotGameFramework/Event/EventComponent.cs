@@ -8,6 +8,7 @@
 using GameFramework;
 using GameFramework.Event;
 using System;
+using System.Collections.Generic;
 
 namespace GodotGameFramework.Runtime
 {
@@ -19,9 +20,13 @@ namespace GodotGameFramework.Runtime
     /// 与上游的差异：上游额外提供 UnityEvent 形式的组件级事件，本移植统一用 C# 事件，
     /// 因此这里只保留事件池通道；需要组件级事件时由具体模块暴露自己的 C# 事件。
     /// </remarks>
-    public sealed partial class EventComponent : GameFrameworkComponent
+    public partial class EventComponent : GameFrameworkComponent
     {
+        private const int MaxRecentEvents = 30;
+
         private IEventManager m_EventManager = null;
+        private readonly object m_RecentEventsLock = new object();
+        private readonly Queue<string> m_RecentEvents = new Queue<string>();
 
         /// <summary>
         /// 获取事件处理函数的数量。
@@ -120,12 +125,24 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
+        /// 获取最近派发事件的快照（供调试器窗口查看）。
+        /// </summary>
+        public string[] GetRecentEventsSnapshot()
+        {
+            lock (m_RecentEventsLock)
+            {
+                return m_RecentEvents.ToArray();
+            }
+        }
+
+        /// <summary>
         /// 抛出事件，这个操作是线程安全的，即使不在主线程中抛出，也可保证在主线程中回调事件处理函数，但事件会在抛出后的下一帧分发。
         /// </summary>
         /// <param name="sender">事件发送者。</param>
         /// <param name="e">事件内容。</param>
         public void Fire(object sender, GameEventArgs e)
         {
+            RecordEvent(sender, e, immediate: false);
             m_EventManager.Fire(sender, e);
         }
 
@@ -136,7 +153,26 @@ namespace GodotGameFramework.Runtime
         /// <param name="e">事件内容。</param>
         public void FireNow(object sender, GameEventArgs e)
         {
+            RecordEvent(sender, e, immediate: true);
             m_EventManager.FireNow(sender, e);
+        }
+
+        private void RecordEvent(object sender, GameEventArgs e, bool immediate)
+        {
+            string eventName = e != null ? e.GetType().Name : "null";
+            string senderName = sender != null ? sender.GetType().Name : "null";
+            string mode = immediate ? "FireNow" : "Fire";
+            string entry = $"[{DateTime.Now:HH:mm:ss}] {mode} {eventName} (from {senderName})";
+
+            lock (m_RecentEventsLock)
+            {
+                if (m_RecentEvents.Count >= MaxRecentEvents)
+                {
+                    m_RecentEvents.Dequeue();
+                }
+
+                m_RecentEvents.Enqueue(entry);
+            }
         }
     }
 }

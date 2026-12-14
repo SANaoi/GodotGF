@@ -28,7 +28,7 @@ namespace GodotGameFramework.Runtime
     /// 2. Godot 惯用：本组件的 C# 事件（<see cref="LoadConfigSuccess"/> 等），可直接 <c>+=</c> 订阅。
     /// </para>
     /// </remarks>
-    public sealed partial class ConfigComponent : GameFrameworkComponent
+    public partial class ConfigComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
 
@@ -37,19 +37,19 @@ namespace GodotGameFramework.Runtime
         private ConfigHelperBase m_ConfigHelper = null;
 
         [Export]
-        private bool m_EnableLoadConfigUpdateEvent = false;
+        protected bool m_EnableLoadConfigUpdateEvent = false;
 
         [Export]
-        private bool m_EnableLoadConfigDependencyAssetEvent = false;
+        protected bool m_EnableLoadConfigDependencyAssetEvent = false;
 
         [Export]
-        private string m_ConfigHelperTypeName = "GodotGameFramework.Runtime.DefaultConfigHelper";
+        protected string m_ConfigHelperTypeName = "GodotGameFramework.Runtime.DefaultConfigHelper";
 
         [Export]
-        private ConfigHelperBase m_CustomConfigHelper = null;
+        protected ConfigHelperBase m_CustomConfigHelper = null;
 
         [Export]
-        private int m_CachedBytesSize = 0;
+        protected int m_CachedBytesSize = 0;
 
         /// <summary>
         /// 读取全局配置成功事件（Godot 惯用出口，等价上游 <c>LoadConfigSuccessEventArgs</c> 事件）。

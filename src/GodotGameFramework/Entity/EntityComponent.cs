@@ -40,7 +40,7 @@ namespace GodotGameFramework.Runtime
     /// 事件参数由核心库经引用池创建、分发后即回收，处理函数里不要长期持有。
     /// </para>
     /// </remarks>
-    public sealed partial class EntityComponent : GameFrameworkComponent
+    public partial class EntityComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
         private const string DefaultEntityHelperTypeName = "GodotGameFramework.Runtime.DefaultEntityHelper";
@@ -51,28 +51,33 @@ namespace GodotGameFramework.Runtime
         private EntityHelperBase m_EntityHelper = null;
         private Node m_InstanceRootNode = null;
         private readonly List<IEntity> m_InternalEntityResults = new List<IEntity>();
-        private readonly List<EntityGroupSetting> m_EntityGroups = new List<EntityGroupSetting>();
+
+        [ExportGroup("Events")]
+        [Export]
+        protected bool m_EnableShowEntityUpdateEvent = false;
 
         [Export]
-        private bool m_EnableShowEntityUpdateEvent = false;
+        protected bool m_EnableShowEntityDependencyAssetEvent = false;
+
+        [ExportGroup("Helpers")]
+        [Export]
+        protected NodePath m_InstanceRoot = null;
 
         [Export]
-        private bool m_EnableShowEntityDependencyAssetEvent = false;
+        protected string m_EntityHelperTypeName = DefaultEntityHelperTypeName;
 
         [Export]
-        private NodePath m_InstanceRoot = null;
+        protected EntityHelperBase m_CustomEntityHelper = null;
 
         [Export]
-        private string m_EntityHelperTypeName = DefaultEntityHelperTypeName;
+        protected string m_EntityGroupHelperTypeName = DefaultEntityGroupHelperTypeName;
 
         [Export]
-        private EntityHelperBase m_CustomEntityHelper = null;
+        protected EntityGroupHelperBase m_CustomEntityGroupHelper = null;
 
+        [ExportGroup("Entity Groups")]
         [Export]
-        private string m_EntityGroupHelperTypeName = DefaultEntityGroupHelperTypeName;
-
-        [Export]
-        private EntityGroupHelperBase m_CustomEntityGroupHelper = null;
+        protected Godot.Collections.Array<EntityGroupSetting> m_EntityGroups = new Godot.Collections.Array<EntityGroupSetting>();
 
         /// <summary>
         /// 显示实体成功事件。
@@ -162,6 +167,18 @@ namespace GodotGameFramework.Runtime
             }
         }
 
+        /// <summary>以强类型方式设置实体辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetEntityHelper<THelper>() where THelper : EntityHelperBase
+        {
+            m_EntityHelperTypeName = typeof(THelper).FullName;
+        }
+
+        /// <summary>以强类型方式设置实体组辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetEntityGroupHelper<THelper>() where THelper : EntityGroupHelperBase
+        {
+            m_EntityGroupHelperTypeName = typeof(THelper).FullName;
+        }
+
         /// <summary>
         /// 获取预先配置的实体组（等价上游 <c>[SerializeField] EntityGroup[]</c>）。
         /// </summary>
@@ -246,6 +263,11 @@ namespace GodotGameFramework.Runtime
             }
 
             m_EntityHelper.Name = "Entity Helper";
+            if (m_EntityHelper is DefaultEntityHelper defaultEntityHelper)
+            {
+                defaultEntityHelper.SetResourceComponent(resourceComponent);
+            }
+
             if (m_EntityHelper.GetParent() == null)
             {
                 AddChild(m_EntityHelper);

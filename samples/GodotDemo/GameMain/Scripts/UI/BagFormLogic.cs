@@ -5,6 +5,9 @@
 // Godot adaptation: this repository's contributors, MIT.
 //------------------------------------------------------------
 
+using System;
+using GameFramework;
+using GameFramework.Event;
 using Godot;
 using GodotGameFramework.Runtime;
 
@@ -67,12 +70,15 @@ namespace GodotDemo.GameMain
                 m_Inventory.Changed += Refresh;
             }
 
+            GameEntry.Event?.Subscribe(LanguageChangedEventArgs.EventId, OnLanguageChanged);
             Refresh();
         }
 
         /// <inheritdoc/>
         protected override void OnClose(bool isShutdown, object userData)
         {
+            GameEntry.Event?.Unsubscribe(LanguageChangedEventArgs.EventId, OnLanguageChanged);
+
             if (m_Inventory != null)
             {
                 m_Inventory.Changed -= Refresh;
@@ -80,6 +86,11 @@ namespace GodotDemo.GameMain
             }
 
             base.OnClose(isShutdown, userData);
+        }
+
+        private void OnLanguageChanged(object sender, GameEventArgs e)
+        {
+            Refresh();
         }
 
         /// <summary>
@@ -113,12 +124,13 @@ namespace GodotDemo.GameMain
 
             if (m_Title != null)
             {
-                m_Title.Text = "背包";
+                m_Title.Text = Localize("Bag.Title", "背包");
             }
 
             if (m_Summary != null)
             {
-                m_Summary.Text = $"{m_Inventory.UsedSlotCount}/{m_Inventory.Capacity} 格，共 {totalCount} 件";
+                m_Summary.Text = string.Format(Localize("Bag.Summary", "{0}/{1} 格，共 {2} 件"),
+                    m_Inventory.UsedSlotCount, m_Inventory.Capacity, totalCount);
             }
 
             Log.Info("BAG grid refreshed: cells={0} total={1}", m_Inventory.Items.Count, totalCount);
@@ -144,7 +156,7 @@ namespace GodotDemo.GameMain
 
             Label name = new Label
             {
-                Text = stack.NameKey,
+                Text = Localize(stack.NameKey, stack.NameKey),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 CustomMinimumSize = new Vector2(64f, 0f),
@@ -159,6 +171,11 @@ namespace GodotDemo.GameMain
             layout.AddChild(count);
 
             return cell;
+        }
+
+        private static string Localize(string key, string fallback)
+        {
+            return GameEntry.Localization.GetStringOrFallback(key, fallback);
         }
     }
 }

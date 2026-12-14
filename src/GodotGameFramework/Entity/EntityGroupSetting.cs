@@ -5,6 +5,8 @@
 // Godot adaptation: this repository's contributors, MIT.
 //------------------------------------------------------------
 
+using Godot;
+
 namespace GodotGameFramework.Runtime
 {
     /// <summary>
@@ -12,20 +14,22 @@ namespace GodotGameFramework.Runtime
     /// </summary>
     /// <remarks>
     /// 对应上游 <c>EntityComponent+EntityGroup</c>（一个 <c>[Serializable]</c> 的配置类，在 Inspector 里配数组）。
-    /// Godot 的 <c>[Export]</c> 无法直接导出普通 C# 类的数组（只支持 Variant 兼容类型 / <c>Resource</c>），
-    /// 因此这里保留为普通类，由代码填充：
-    /// <code>
-    /// entityComponent.EntityGroups.Add(new EntityGroupSetting("Monster", 60f, 16, 60f, 0));
-    /// </code>
-    /// 若需要编辑器可视化配置，可自行把它改成 <c>Resource</c> 子类并加 <c>[GlobalClass]</c>。
+    /// 与 <see cref="UIGroupSetting"/>、<see cref="SoundGroupSetting"/> 保持一致，继承 <see cref="Resource"/> 以支持在 Godot Inspector 中直接编辑和复用。
     /// </remarks>
-    public sealed class EntityGroupSetting
+    public partial class EntityGroupSetting : Resource
     {
-        private readonly string m_Name;
-        private readonly float m_InstanceAutoReleaseInterval;
-        private readonly int m_InstanceCapacity;
-        private readonly float m_InstanceExpireTime;
-        private readonly int m_InstancePriority;
+        private string m_Name = "Default";
+        private float m_InstanceAutoReleaseInterval = 60f;
+        private int m_InstanceCapacity = 16;
+        private float m_InstanceExpireTime = 60f;
+        private int m_InstancePriority = 0;
+
+        /// <summary>
+        /// 初始化实体组配置项的新实例（Godot 序列化所需无参构造）。
+        /// </summary>
+        public EntityGroupSetting()
+        {
+        }
 
         /// <summary>
         /// 初始化实体组配置项的新实例。
@@ -37,7 +41,7 @@ namespace GodotGameFramework.Runtime
         /// <param name="instancePriority">实体实例对象池的优先级。</param>
         public EntityGroupSetting(string name, float instanceAutoReleaseInterval, int instanceCapacity, float instanceExpireTime, int instancePriority)
         {
-            m_Name = name;
+            m_Name = name ?? string.Empty;
             m_InstanceAutoReleaseInterval = instanceAutoReleaseInterval;
             m_InstanceCapacity = instanceCapacity;
             m_InstanceExpireTime = instanceExpireTime;
@@ -45,58 +49,53 @@ namespace GodotGameFramework.Runtime
         }
 
         /// <summary>
-        /// 获取实体组名称。
+        /// 获取或设置实体组名称。
         /// </summary>
+        [Export]
         public string Name
         {
-            get
-            {
-                return m_Name;
-            }
+            get => m_Name;
+            set => m_Name = value ?? string.Empty;
         }
 
         /// <summary>
-        /// 获取实体实例对象池自动释放可释放对象的间隔秒数。
+        /// 获取或设置实体实例对象池自动释放可释放对象的间隔秒数。
         /// </summary>
+        [Export]
         public float InstanceAutoReleaseInterval
         {
-            get
-            {
-                return m_InstanceAutoReleaseInterval;
-            }
+            get => m_InstanceAutoReleaseInterval;
+            set => m_InstanceAutoReleaseInterval = value;
         }
 
         /// <summary>
-        /// 获取实体实例对象池容量。
+        /// 获取或设置实体实例对象池容量。
         /// </summary>
+        [Export]
         public int InstanceCapacity
         {
-            get
-            {
-                return m_InstanceCapacity;
-            }
+            get => m_InstanceCapacity;
+            set => m_InstanceCapacity = value;
         }
 
         /// <summary>
-        /// 获取实体实例对象池对象过期秒数。
+        /// 获取或设置实体实例对象池对象过期秒数。
         /// </summary>
+        [Export]
         public float InstanceExpireTime
         {
-            get
-            {
-                return m_InstanceExpireTime;
-            }
+            get => m_InstanceExpireTime;
+            set => m_InstanceExpireTime = value;
         }
 
         /// <summary>
-        /// 获取实体实例对象池的优先级。
+        /// 获取或设置实体实例对象池的优先级。
         /// </summary>
+        [Export]
         public int InstancePriority
         {
-            get
-            {
-                return m_InstancePriority;
-            }
+            get => m_InstancePriority;
+            set => m_InstancePriority = value;
         }
     }
 }

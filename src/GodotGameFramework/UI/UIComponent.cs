@@ -34,7 +34,7 @@ namespace GodotGameFramework.Runtime
     /// 本移植没有编辑器资源模式，统一走 <see cref="ResourceComponent.ResourceManager"/>。</item>
     /// </list>
     /// </remarks>
-    public sealed partial class UIComponent : GameFrameworkComponent
+    public partial class UIComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
 
@@ -45,47 +45,63 @@ namespace GodotGameFramework.Runtime
 
         private readonly List<IUIForm> m_InternalUIFormResults = new List<IUIForm>();
 
+        [ExportGroup("Events")]
         [Export]
-        private bool m_EnableOpenUIFormSuccessEvent = true;
+        protected bool m_EnableOpenUIFormSuccessEvent = true;
 
         [Export]
-        private bool m_EnableOpenUIFormFailureEvent = true;
+        protected bool m_EnableOpenUIFormFailureEvent = true;
 
         [Export]
-        private bool m_EnableOpenUIFormUpdateEvent = false;
+        protected bool m_EnableOpenUIFormUpdateEvent = false;
 
         [Export]
-        private bool m_EnableOpenUIFormDependencyAssetEvent = false;
+        protected bool m_EnableOpenUIFormDependencyAssetEvent = false;
 
         [Export]
-        private bool m_EnableCloseUIFormCompleteEvent = true;
+        protected bool m_EnableCloseUIFormCompleteEvent = true;
+
+        [ExportGroup("UI Form Pool")]
+        [Export]
+        protected float m_InstanceAutoReleaseInterval = 60f;
 
         [Export]
-        private float m_InstanceAutoReleaseInterval = 60f;
+        protected int m_InstanceCapacity = 16;
 
         [Export]
-        private int m_InstanceCapacity = 16;
+        protected float m_InstanceExpireTime = 60f;
 
         [Export]
-        private float m_InstanceExpireTime = 60f;
+        protected int m_InstancePriority = 0;
+
+        [ExportGroup("Helpers")]
+        [Export]
+        protected string m_UIFormHelperTypeName = "GodotGameFramework.Runtime.DefaultUIFormHelper";
 
         [Export]
-        private int m_InstancePriority = 0;
+        protected UIFormHelperBase m_CustomUIFormHelper = null;
 
         [Export]
-        private string m_UIFormHelperTypeName = "GodotGameFramework.Runtime.DefaultUIFormHelper";
+        protected string m_UIGroupHelperTypeName = "GodotGameFramework.Runtime.DefaultUIGroupHelper";
 
         [Export]
-        private UIFormHelperBase m_CustomUIFormHelper = null;
+        protected UIGroupHelperBase m_CustomUIGroupHelper = null;
 
+        [ExportGroup("UI Groups")]
         [Export]
-        private string m_UIGroupHelperTypeName = "GodotGameFramework.Runtime.DefaultUIGroupHelper";
+        protected Godot.Collections.Array<UIGroupSetting> m_UIGroups = new Godot.Collections.Array<UIGroupSetting>();
 
-        [Export]
-        private UIGroupHelperBase m_CustomUIGroupHelper = null;
+        /// <summary>以强类型方式设置界面辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetUIFormHelper<THelper>() where THelper : UIFormHelperBase
+        {
+            m_UIFormHelperTypeName = typeof(THelper).FullName;
+        }
 
-        [Export]
-        private Godot.Collections.Array<UIGroupSetting> m_UIGroups = new Godot.Collections.Array<UIGroupSetting>();
+        /// <summary>以强类型方式设置界面组辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetUIGroupHelper<THelper>() where THelper : UIGroupHelperBase
+        {
+            m_UIGroupHelperTypeName = typeof(THelper).FullName;
+        }
 
         /// <summary>
         /// 打开界面成功事件（Godot 惯用出口）。
@@ -296,6 +312,11 @@ namespace GodotGameFramework.Runtime
             {
                 Log.Error("Can not create UI form helper.");
                 return;
+            }
+
+            if (m_UIFormHelper is DefaultUIFormHelper defaultUIFormHelper)
+            {
+                defaultUIFormHelper.SetResourceComponent(GameEntry.GetComponent<ResourceComponent>());
             }
 
             m_UIManager.SetUIFormHelper(m_UIFormHelper);

@@ -7,6 +7,9 @@
 
 using GameFramework;
 using GameFramework.Debugger;
+using GameFramework.DataNode;
+using GameFramework.DataTable;
+using GameFramework.Fsm;
 using GameFramework.Localization;
 using GameFramework.ObjectPool;
 using Godot;
@@ -244,6 +247,44 @@ namespace GodotGameFramework.Runtime
         }
     }
 
+    /// <summary>当前游戏流程及其运行时长。</summary>
+    public sealed class ProcedureWindow : DebuggerWindowBase
+    {
+        private Label m_CurrentProcedure;
+        private Label m_Elapsed;
+
+        protected override Control OnCreateContent()
+        {
+            VBoxContainer column = DebuggerUi.CreateColumn();
+            column.AddChild(DebuggerUi.CreateHeader("Game Procedure"));
+            column.AddChild(DebuggerUi.CreateRow("Current", out m_CurrentProcedure));
+            column.AddChild(DebuggerUi.CreateRow("Elapsed (s)", out m_Elapsed));
+            return column;
+        }
+
+        protected override void OnRefresh()
+        {
+            ProcedureComponent procedure = GameEntry.GetComponent<ProcedureComponent>();
+            if (procedure == null)
+            {
+                DebuggerUi.SetText(m_CurrentProcedure, "not registered");
+                DebuggerUi.SetText(m_Elapsed, "-");
+                return;
+            }
+
+            try
+            {
+                DebuggerUi.SetText(m_CurrentProcedure, procedure.CurrentProcedure?.GetType().Name ?? "none");
+                DebuggerUi.SetText(m_Elapsed, procedure.CurrentProcedureTime.ToString("0.000"));
+            }
+            catch (GameFrameworkException)
+            {
+                DebuggerUi.SetText(m_CurrentProcedure, "initializing");
+                DebuggerUi.SetText(m_Elapsed, "-");
+            }
+        }
+    }
+
     /// <summary>系统信息窗口。</summary>
     public sealed class SystemInformationWindow : DebuggerWindowBase
     {
@@ -358,11 +399,18 @@ namespace GodotGameFramework.Runtime
             VBoxContainer column = DebuggerUi.CreateColumn();
             column.AddChild(DebuggerUi.CreateHeader("Reference Pool"));
             column.AddChild(DebuggerUi.CreateRow("Pools", out m_Summary));
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
             m_List = new Label
             {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
-            column.AddChild(m_List);
+            scroll.AddChild(m_List);
+            column.AddChild(scroll);
             return column;
         }
 
@@ -393,11 +441,18 @@ namespace GodotGameFramework.Runtime
             VBoxContainer column = DebuggerUi.CreateColumn();
             column.AddChild(DebuggerUi.CreateHeader("Object Pool"));
             column.AddChild(DebuggerUi.CreateRow("Pools", out m_Summary));
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
             m_List = new Label
             {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
-            column.AddChild(m_List);
+            scroll.AddChild(m_List);
+            column.AddChild(scroll);
             return column;
         }
 
@@ -554,13 +609,16 @@ namespace GodotGameFramework.Runtime
                     m_Paused.Text = baseComponent.IsGamePaused ? "paused (0x)" : $"{baseComponent.GameSpeed:0.##}x";
                 }
 
-                LocalizationComponent localization = GameEntry.GetComponent<LocalizationComponent>();
-                if (localization != null && m_Language.ItemCount == 0)
+                LocalizationComponent localization = GameEntry.Localization;
+                if (localization != null)
                 {
-                    Array values = Enum.GetValues(typeof(Language));
-                    for (int i = 0; i < values.Length; i++)
+                    if (m_Language.ItemCount == 0)
                     {
-                        m_Language.AddItem(values.GetValue(i).ToString());
+                        Array values = Enum.GetValues(typeof(Language));
+                        for (int i = 0; i < values.Length; i++)
+                        {
+                            m_Language.AddItem(values.GetValue(i).ToString());
+                        }
                     }
 
                     m_Language.Selected = (int)localization.Language;
@@ -655,6 +713,257 @@ namespace GodotGameFramework.Runtime
             }
 
             localization.SetLanguage((Language)index);
+        }
+    }
+
+    /// <summary>事件窗口：查看当前订阅数、待分发队列与最近触发的事件。</summary>
+    public sealed class EventWindow : DebuggerWindowBase
+    {
+        private Label m_Handlers;
+        private Label m_Queued;
+        private Label m_Recent;
+
+        /// <inheritdoc/>
+        protected override Control OnCreateContent()
+        {
+            VBoxContainer column = DebuggerUi.CreateColumn();
+            column.AddChild(DebuggerUi.CreateHeader("Event"));
+            column.AddChild(DebuggerUi.CreateRow("Handlers", out m_Handlers));
+            column.AddChild(DebuggerUi.CreateRow("Queued events", out m_Queued));
+            column.AddChild(DebuggerUi.CreateHeader("Recent fired events"));
+
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
+            m_Recent = new Label
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            scroll.AddChild(m_Recent);
+            column.AddChild(scroll);
+            return column;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnRefresh()
+        {
+            EventComponent events = GameEntry.GetComponent<EventComponent>();
+            if (events == null)
+            {
+                DebuggerUi.SetText(m_Handlers, "(missing)");
+                DebuggerUi.SetText(m_Queued, "-");
+                DebuggerUi.SetText(m_Recent, "-");
+                return;
+            }
+
+            DebuggerUi.SetText(m_Handlers, events.EventHandlerCount);
+            DebuggerUi.SetText(m_Queued, events.EventCount);
+
+            string[] snapshot = events.GetRecentEventsSnapshot();
+            if (snapshot.Length == 0)
+            {
+                DebuggerUi.SetText(m_Recent, "(no events fired yet)");
+                return;
+            }
+
+            StringBuilder builder = new StringBuilder();
+            for (int i = snapshot.Length - 1; i >= 0; i--)
+            {
+                builder.AppendLine(snapshot[i]);
+            }
+
+            DebuggerUi.SetText(m_Recent, builder.ToString());
+        }
+    }
+
+    /// <summary>数据结点窗口：递归展示当前 DataNode 树的所有键值。</summary>
+    public sealed class DataNodeWindow : DebuggerWindowBase
+    {
+        private Label m_Content;
+
+        /// <inheritdoc/>
+        protected override Control OnCreateContent()
+        {
+            VBoxContainer column = DebuggerUi.CreateColumn();
+            column.AddChild(DebuggerUi.CreateHeader("Data Node Tree"));
+
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
+            m_Content = new Label
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            scroll.AddChild(m_Content);
+            column.AddChild(scroll);
+            return column;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnRefresh()
+        {
+            DataNodeComponent dataNode = GameEntry.GetComponent<DataNodeComponent>();
+            if (dataNode == null || dataNode.Root == null)
+            {
+                DebuggerUi.SetText(m_Content, "(missing)");
+                return;
+            }
+
+            StringBuilder builder = new StringBuilder();
+            AppendNode(dataNode.Root, 0, builder);
+            DebuggerUi.SetText(m_Content, builder.Length > 0 ? builder.ToString() : "(empty)");
+        }
+
+        private static void AppendNode(IDataNode node, int depth, StringBuilder builder)
+        {
+            string indent = new string(' ', depth * 2);
+            string value = node.GetData() == null ? "<no data>" : node.ToDataString();
+            builder.AppendLine($"{indent}{node.Name} = {value}");
+
+            IDataNode[] children = node.GetAllChild();
+            for (int i = 0; i < children.Length; i++)
+            {
+                AppendNode(children[i], depth + 1, builder);
+            }
+        }
+    }
+
+    /// <summary>有限状态机窗口：查看所有运行中的 FSM、当前状态与持续时间。</summary>
+    public sealed class FsmWindow : DebuggerWindowBase
+    {
+        private Label m_Count;
+        private Label m_List;
+
+        /// <inheritdoc/>
+        protected override Control OnCreateContent()
+        {
+            VBoxContainer column = DebuggerUi.CreateColumn();
+            column.AddChild(DebuggerUi.CreateHeader("Finite State Machines"));
+            column.AddChild(DebuggerUi.CreateRow("FSM count", out m_Count));
+
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
+            m_List = new Label
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            scroll.AddChild(m_List);
+            column.AddChild(scroll);
+            return column;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnRefresh()
+        {
+            FsmComponent fsm = GameEntry.GetComponent<FsmComponent>();
+            if (fsm == null)
+            {
+                DebuggerUi.SetText(m_Count, "(missing)");
+                DebuggerUi.SetText(m_List, "-");
+                return;
+            }
+
+            FsmBase[] fsms = fsm.GetAllFsms();
+            DebuggerUi.SetText(m_Count, fsms.Length);
+
+            if (fsms.Length == 0)
+            {
+                DebuggerUi.SetText(m_List, "(empty)");
+                return;
+            }
+
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < fsms.Length; i++)
+            {
+                FsmBase item = fsms[i];
+                string state = item.IsRunning ? $"{item.CurrentStateName} ({item.CurrentStateTime:0.0}s)" : "(not running)";
+                builder.AppendLine($"• {item.FullName}  [{item.FsmStateCount} states]  ->  {state}");
+            }
+
+            DebuggerUi.SetText(m_List, builder.ToString());
+        }
+    }
+
+    /// <summary>实体 / 界面 / 数据表实时总览窗口。</summary>
+    public sealed class RuntimeObjectsWindow : DebuggerWindowBase
+    {
+        private Label m_Content;
+
+        /// <inheritdoc/>
+        protected override Control OnCreateContent()
+        {
+            VBoxContainer column = DebuggerUi.CreateColumn();
+            column.AddChild(DebuggerUi.CreateHeader("Entity / UI / DataTable"));
+
+            ScrollContainer scroll = new ScrollContainer
+            {
+                SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
+            m_Content = new Label
+            {
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            scroll.AddChild(m_Content);
+            column.AddChild(scroll);
+            return column;
+        }
+
+        /// <inheritdoc/>
+        protected override void OnRefresh()
+        {
+            StringBuilder builder = new StringBuilder();
+
+            EntityComponent entity = GameEntry.GetComponent<EntityComponent>();
+            if (entity != null)
+            {
+                Entity[] entities = entity.GetAllLoadedEntities();
+                builder.AppendLine($"[Entities] {entities.Length} loaded ({entity.EntityGroupCount} groups)");
+                for (int i = 0; i < entities.Length; i++)
+                {
+                    Entity e = entities[i];
+                    string logic = e.Logic != null ? e.Logic.GetType().Name : "null";
+                    builder.AppendLine($"  #{e.Id} {e.EntityAssetName}  group={e.EntityGroup?.Name}  logic={logic}");
+                }
+            }
+
+            UIComponent ui = GameEntry.GetComponent<UIComponent>();
+            if (ui != null)
+            {
+                UIForm[] forms = ui.GetAllLoadedUIForms();
+                builder.AppendLine($"\n[UI Forms] {forms.Length} loaded ({ui.UIGroupCount} groups)");
+                for (int i = 0; i < forms.Length; i++)
+                {
+                    UIForm f = forms[i];
+                    string logic = f.Logic != null ? f.Logic.GetType().Name : "null";
+                    builder.AppendLine($"  #{f.SerialId} {f.UIFormAssetName}  group={f.UIGroup?.Name}  logic={logic}");
+                }
+            }
+
+            DataTableComponent dataTable = GameEntry.GetComponent<DataTableComponent>();
+            if (dataTable != null)
+            {
+                DataTableBase[] tables = dataTable.GetAllDataTables();
+                builder.AppendLine($"\n[Data Tables] {tables.Length} loaded");
+                for (int i = 0; i < tables.Length; i++)
+                {
+                    DataTableBase t = tables[i];
+                    builder.AppendLine($"  {t.FullName}  rows={t.Count}");
+                }
+            }
+
+            DebuggerUi.SetText(m_Content, builder.Length > 0 ? builder.ToString() : "(empty)");
         }
     }
 }

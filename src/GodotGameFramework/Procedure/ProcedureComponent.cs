@@ -10,6 +10,7 @@ using GameFramework.Fsm;
 using GameFramework.Procedure;
 using Godot;
 using System;
+using System.Collections.Generic;
 
 namespace GodotGameFramework.Runtime
 {
@@ -26,17 +27,17 @@ namespace GodotGameFramework.Runtime
     /// 第一帧（所有节点 <c>_Ready</c> 均已执行完毕）再启动入口流程，语义与上游等价。
     /// </para>
     /// </remarks>
-    public sealed partial class ProcedureComponent : GameFrameworkComponent
+    public partial class ProcedureComponent : GameFrameworkComponent
     {
         private IProcedureManager m_ProcedureManager = null;
         private ProcedureBase m_EntranceProcedure = null;
         private bool m_ProcedureStartPending = false;
 
         [Export]
-        private string[] m_AvailableProcedureTypeNames = new string[0];
+        public string[] AvailableProcedureTypeNames { get; set; } = new string[0];
 
         [Export]
-        private string m_EntranceProcedureTypeName = string.Empty;
+        public string EntranceProcedureTypeName { get; set; } = string.Empty;
 
         /// <summary>
         /// 获取当前流程。
@@ -66,7 +67,7 @@ namespace GodotGameFramework.Runtime
         /// <param name="procedureTypeNames">流程类型名集合。</param>
         public void SetAvailableProcedureTypeNames(params string[] procedureTypeNames)
         {
-            m_AvailableProcedureTypeNames = procedureTypeNames ?? new string[0];
+            AvailableProcedureTypeNames = procedureTypeNames ?? new string[0];
         }
 
         /// <summary>
@@ -75,7 +76,58 @@ namespace GodotGameFramework.Runtime
         /// <param name="entranceProcedureTypeName">入口流程类型名。</param>
         public void SetEntranceProcedureTypeName(string entranceProcedureTypeName)
         {
-            m_EntranceProcedureTypeName = entranceProcedureTypeName ?? string.Empty;
+            EntranceProcedureTypeName = entranceProcedureTypeName ?? string.Empty;
+        }
+
+        /// <summary>
+        /// 以强类型方式设置可用流程与入口流程（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <typeparam name="TEntrance">入口流程类型。</typeparam>
+        /// <param name="availableProcedureTypes">可用流程类型集合（若未包含入口流程，会自动补入）。</param>
+        public void SetProcedures<TEntrance>(params Type[] availableProcedureTypes) where TEntrance : ProcedureBase
+        {
+            SetProcedures(typeof(TEntrance), availableProcedureTypes);
+        }
+
+        /// <summary>
+        /// 以强类型方式设置可用流程与入口流程（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        /// <param name="entranceProcedureType">入口流程类型。</param>
+        /// <param name="availableProcedureTypes">可用流程类型集合（若未包含入口流程，会自动补入）。</param>
+        public void SetProcedures(Type entranceProcedureType, params Type[] availableProcedureTypes)
+        {
+            if (entranceProcedureType == null || entranceProcedureType.IsAbstract || !typeof(ProcedureBase).IsAssignableFrom(entranceProcedureType))
+            {
+                throw new GameFrameworkException("Entrance procedure type is invalid.");
+            }
+
+            List<string> typeNames = new List<string>();
+            if (availableProcedureTypes != null)
+            {
+                for (int i = 0; i < availableProcedureTypes.Length; i++)
+                {
+                    Type procedureType = availableProcedureTypes[i];
+                    if (procedureType == null || procedureType.IsAbstract || !typeof(ProcedureBase).IsAssignableFrom(procedureType))
+                    {
+                        throw new GameFrameworkException(Utility.Text.Format("Procedure type at index '{0}' is invalid.", i));
+                    }
+
+                    string fullName = procedureType.FullName;
+                    if (!typeNames.Contains(fullName))
+                    {
+                        typeNames.Add(fullName);
+                    }
+                }
+            }
+
+            string entranceFullName = entranceProcedureType.FullName;
+            if (!typeNames.Contains(entranceFullName))
+            {
+                typeNames.Insert(0, entranceFullName);
+            }
+
+            AvailableProcedureTypeNames = typeNames.ToArray();
+            EntranceProcedureTypeName = entranceFullName;
         }
 
         /// <summary>
@@ -167,7 +219,7 @@ namespace GodotGameFramework.Runtime
         /// </remarks>
         private bool InitProcedures()
         {
-            string[] procedureTypeNames = m_AvailableProcedureTypeNames;
+            string[] procedureTypeNames = AvailableProcedureTypeNames;
             if (procedureTypeNames == null || procedureTypeNames.Length <= 0)
             {
                 Log.Info("未配置流程类型（AvailableProcedureTypeNames 为空），流程模块不启动。");
@@ -198,7 +250,7 @@ namespace GodotGameFramework.Runtime
                     return false;
                 }
 
-                if (m_EntranceProcedureTypeName == procedureTypeName)
+                if (EntranceProcedureTypeName == procedureTypeName)
                 {
                     m_EntranceProcedure = procedures[i];
                 }
@@ -210,7 +262,7 @@ namespace GodotGameFramework.Runtime
                 return false;
             }
 
-            // 流程管理器内部会创建“流程状态机”，所以要拿到有限的有限状态机管理器。
+            // 流程管理器内部会创建“流程状态机”，所以要拿到有限状态机管理器。
             m_ProcedureManager.Initialize(GameFrameworkEntry.GetModule<IFsmManager>(), procedures);
             return true;
         }

@@ -238,7 +238,15 @@ namespace GodotGameFramework.Runtime
             EventHandler<LoadResourceAgentHelperLoadCompleteEventArgs> handler = LoadResourceAgentHelperLoadComplete;
             if (handler != null)
             {
-                handler(this, LoadResourceAgentHelperLoadCompleteEventArgs.Create(resource));
+                LoadResourceAgentHelperLoadCompleteEventArgs args = LoadResourceAgentHelperLoadCompleteEventArgs.Create(resource);
+                try
+                {
+                    handler(this, args);
+                }
+                finally
+                {
+                    ReferencePool.Release(args);
+                }
             }
         }
 
@@ -304,7 +312,15 @@ namespace GodotGameFramework.Runtime
                         EventHandler<LoadResourceAgentHelperReadFileCompleteEventArgs> handler = LoadResourceAgentHelperReadFileComplete;
                         if (handler != null)
                         {
-                            handler(this, LoadResourceAgentHelperReadFileCompleteEventArgs.Create(resource));
+                            LoadResourceAgentHelperReadFileCompleteEventArgs args = LoadResourceAgentHelperReadFileCompleteEventArgs.Create(resource);
+                            try
+                            {
+                                handler(this, args);
+                            }
+                            finally
+                            {
+                                ReferencePool.Release(args);
+                            }
                         }
 
                         return;
@@ -341,7 +357,15 @@ namespace GodotGameFramework.Runtime
             EventHandler<LoadResourceAgentHelperReadBytesCompleteEventArgs> handler = LoadResourceAgentHelperReadBytesComplete;
             if (handler != null)
             {
-                handler(this, LoadResourceAgentHelperReadBytesCompleteEventArgs.Create(bytes));
+                LoadResourceAgentHelperReadBytesCompleteEventArgs args = LoadResourceAgentHelperReadBytesCompleteEventArgs.Create(bytes);
+                try
+                {
+                    handler(this, args);
+                }
+                finally
+                {
+                    ReferencePool.Release(args);
+                }
             }
         }
 
@@ -367,7 +391,15 @@ namespace GodotGameFramework.Runtime
             EventHandler<LoadResourceAgentHelperUpdateEventArgs> handler = LoadResourceAgentHelperUpdate;
             if (handler != null)
             {
-                handler(this, LoadResourceAgentHelperUpdateEventArgs.Create(type, progress));
+                LoadResourceAgentHelperUpdateEventArgs args = LoadResourceAgentHelperUpdateEventArgs.Create(type, progress);
+                try
+                {
+                    handler(this, args);
+                }
+                finally
+                {
+                    ReferencePool.Release(args);
+                }
             }
         }
 
@@ -381,7 +413,15 @@ namespace GodotGameFramework.Runtime
             EventHandler<LoadResourceAgentHelperErrorEventArgs> handler = LoadResourceAgentHelperError;
             if (handler != null)
             {
-                handler(this, LoadResourceAgentHelperErrorEventArgs.Create(status, errorMessage));
+                LoadResourceAgentHelperErrorEventArgs args = LoadResourceAgentHelperErrorEventArgs.Create(status, errorMessage);
+                try
+                {
+                    handler(this, args);
+                }
+                finally
+                {
+                    ReferencePool.Release(args);
+                }
             }
             else
             {

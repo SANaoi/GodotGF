@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_envelope"]
+size = Vector3(0.45, 0.3, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="Material_envelope"]
+albedo_color = Color(0.9, 0.72, 0.34, 1)
+roughness = 0.8
+
+[sub_resource type="BoxShape3D" id="Shape_envelope"]
+size = Vector3(0.7, 0.6, 0.35)
+
+[node name="PickupEnvelope" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_envelope")
+material_override = SubResource("Material_envelope")
+
+[node name="Area" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area"]
+shape = SubResource("Shape_envelope")

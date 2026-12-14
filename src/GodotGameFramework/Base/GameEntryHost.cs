@@ -43,6 +43,7 @@ namespace GodotGameFramework.Runtime
         /// <summary>
         /// 关闭类型（退出时使用）。
         /// </summary>
+        [Export]
         public ShutdownType ShutdownType { get; set; } = ShutdownType.Quit;
 
         /// <inheritdoc/>
@@ -82,25 +83,28 @@ namespace GodotGameFramework.Runtime
         /// <inheritdoc/>
         public override void _ExitTree()
         {
-            if (Instance == this)
+            try
             {
-                Instance = null;
-            }
-
-            if (!m_Shutdown)
-            {
-                m_Shutdown = true;
-
-                // 关闭过程会依次回调各模块的 Shutdown（隐藏实体、释放资源、保存设置……）。
-                // 这些回调里任何一处异常都不应该穿过 Godot 的原生回调边界（会变成引擎级 fatal），
-                // 因此这里兜底记录，保证进程能正常退出。
-                try
+                if (!m_Shutdown)
                 {
+                    m_Shutdown = true;
+
+                    // 关闭过程会依次回调各模块的 Shutdown（隐藏实体、释放资源、保存设置……）。
+                    // 这些回调里任何一处异常都不应该穿过 Godot 的原生回调边界（会变成引擎级 fatal），
+                    // 因此这里兜底记录，保证进程能正常退出。
                     GameFrameworkEntry.Shutdown();
                 }
-                catch (Exception exception)
+            }
+            catch (Exception exception)
+            {
+                GD.PrintErr("Game Framework shutdown failed: " + exception);
+            }
+            finally
+            {
+                // 模块 Shutdown 期间仍需通过宿主访问 ResourceComponent 等依赖。
+                if (Instance == this)
                 {
-                    GD.PrintErr("Game Framework shutdown failed: " + exception);
+                    Instance = null;
                 }
             }
         }

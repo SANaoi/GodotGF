@@ -3,11 +3,19 @@
   <Dictionary Language="English">
     <String Key="Menu.SettingButton" Value="Setting" />
     <String Key="Menu.StartButton" Value="Start" />
+    <String Key="Menu.QuitButton" Value="Quit" />
     <String Key="Setting.Language" Value="Language" />
     <String Key="Setting.LanguageTips" Value="Do you want to switch the language?" />
     <String Key="Dialog.ConfirmButton" Value="Confirms" />
     <String Key="Dialog.CancelButton" Value="Cancel" />
     <String Key="Bag.Player" Value="Player" />
+    <String Key="Bag.Title" Value="Inventory" />
+    <String Key="Bag.Summary" Value="{0}/{1} slots, {2} items" />
+    <String Key="Item.Envelope" Value="Envelope" />
+    <String Key="Hud.PickupHint" Value="Press F near the envelope to pick it up" />
+    <String Key="Hud.Controls" Value="WASD Move   Shift Run   Space Dash   Q Aim   F Pick up   B Inventory" />
+    <String Key="Hud.InventoryEmpty" Value="Inventory: empty" />
+    <String Key="Hud.InventorySummary" Value="Inventory: {0} x{1} ({2}/{3} slots, picked up {4} times)" />
     <String Key="Player.HP" Value="Health" />
     <String Key="Player.Speed" Value="Speed" />
   </Dictionary>

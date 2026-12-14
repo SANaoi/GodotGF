@@ -39,6 +39,14 @@ namespace GodotGameFramework.Runtime
         private ResourceComponent m_ResourceComponent = null;
 
         /// <summary>
+        /// 缓存资源组件，保证宿主关闭时仍可归还界面资源。
+        /// </summary>
+        internal void SetResourceComponent(ResourceComponent resourceComponent)
+        {
+            m_ResourceComponent = resourceComponent;
+        }
+
+        /// <summary>
         /// 实例化界面。
         /// </summary>
         /// <param name="uiFormAsset">要实例化的界面资源（<c>PackedScene</c>）。</param>

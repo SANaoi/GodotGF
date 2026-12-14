@@ -20,14 +20,23 @@ namespace GodotGameFramework.Runtime
     /// 数值越大越靠上层绘制（等价 Unity 的 UGUI 排序层级）。
     /// </para>
     /// </remarks>
-    [GlobalClass]
-    public sealed partial class UIGroupSetting : Resource
+    public partial class UIGroupSetting : Resource
     {
         [Export]
         private string m_Name = string.Empty;
 
         [Export]
         private int m_Depth = 0;
+
+        public UIGroupSetting()
+        {
+        }
+
+        public UIGroupSetting(string name, int depth)
+        {
+            m_Name = name ?? string.Empty;
+            m_Depth = depth;
+        }
 
         /// <summary>
         /// 获取界面组名称。

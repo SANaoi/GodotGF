@@ -9,8 +9,8 @@
 | --- | --- | --- | --- |
 | 核心库 | `GameFramework.dll`（net3.5） | `src/GameFramework`（netstandard2.1）+ 源码编入适配层程序集 | Godot 构建管线解析不了传递 `ProjectReference` |
 | 适配层程序集 | `UnityGameFramework.Runtime`（MonoBehaviour 组件） | `GodotGameFramework`（Node 组件，**必须用 `Godot.NET.Sdk`**） | 只有 Godot SDK 会引入 `Godot.SourceGenerators`，缺少它则组件收不到 `_Ready`/`_Process`（实测） |
-| 逻辑入口 | `GameFramework` 预制体 + `BaseComponent.Update` | autoload `Bootstrap.cs` → `GameEntryHost`（`_Process` 驱动 `GameFrameworkEntry.Update`） | autoload 跨场景存活，等价于 `DontDestroyOnLoad` |
-| 组件树构建 | 编辑器里拖组件 | 代码 `AddChild`（在 `_Ready` 中） | 见下面「生命周期」 |
+| 逻辑入口 | `GameFramework` 预制体 + `BaseComponent.Update` | autoload `GameFramework`（`Bootstrap.cs`，继承 `GameEntryHost`）用 `_Process` 驱动 `GameFrameworkEntry.Update` | autoload 跨场景存活，等价于 `DontDestroyOnLoad` |
+| 组件树构建 | 编辑器里拖组件 | 在 `Bootstrap._Ready()` 中以强类型代码按顺序 `AddChild` 装配各组件 | 避免维护大量场景节点与壳脚本，IDE 自动补全和重构；`Procedure` 首帧延迟启动 |
 | 编辑器工具 | `UnityEditor` 扩展（ResourceBuilder/DataTableGenerator） | 独立 .NET 控制台工具（`tools/`） | 不依赖编辑器，可进 CI，离线可测 |
 
 ## 2. 生命周期（最容易踩坑）
@@ -48,7 +48,7 @@
 | `UnityWebRequest` / `WWW` | `System.Net.Http.HttpClient` | 后台线程 + `MainThreadDispatcher` 回主线程 |
 | `AudioSource` / `AudioClip` | `AudioStreamPlayer` / `AudioStream` | 3D 用 `AudioStreamPlayer3D` |
 | `Canvas` / `RectTransform` | `CanvasLayer` / `Control` | |
-| `SceneManager.LoadScene` | `SceneTree.ChangeSceneToPacked` | |
+| `SceneManager.LoadScene` | `SceneComponent.LoadScene` + `SceneRoot` | additive load；由 `ProcedureChangeScene` 在成功后卸载旧场景 |
 | `Application.Quit` | `SceneTree.Quit` | |
 | `Application.targetFrameRate` | `Engine.MaxFps` | |
 | `Time.timeScale` | `Engine.TimeScale`（必须 > 0） | 暂停时用 `0.0001` 近似，`IsGamePaused` 表达真实语义 |

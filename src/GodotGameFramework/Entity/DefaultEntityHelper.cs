@@ -27,6 +27,14 @@ namespace GodotGameFramework.Runtime
         private ResourceComponent m_ResourceComponent = null;
 
         /// <summary>
+        /// 缓存资源组件，保证宿主关闭时即使组件已离开 SceneTree，也能归还实体资源。
+        /// </summary>
+        internal void SetResourceComponent(ResourceComponent resourceComponent)
+        {
+            m_ResourceComponent = resourceComponent;
+        }
+
+        /// <summary>
         /// 实例化实体。
         /// </summary>
         /// <param name="entityAsset">要实例化的实体资源。</param>

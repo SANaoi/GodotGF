@@ -49,6 +49,14 @@ namespace GodotGameFramework.Runtime
         public virtual void Shutdown()
         {
             OnShutdown();
+
+            // 切走后处于离树状态的窗口根节点不会随 CanvasLayer 自动销毁，需要显式释放避免退出时泄漏。
+            if (m_Root != null && GodotObject.IsInstanceValid(m_Root) && m_Root.GetParent() == null)
+            {
+                m_Root.Free();
+            }
+
+            m_Root = null;
         }
 
         /// <inheritdoc/>

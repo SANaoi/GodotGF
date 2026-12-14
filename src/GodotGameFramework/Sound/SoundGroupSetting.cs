@@ -17,8 +17,7 @@ namespace GodotGameFramework.Runtime
     /// （上游是 <c>[Serializable]</c> 的嵌套类，Godot 的 <c>[Export]</c> 不支持普通 C# 类，改用 <see cref="Resource"/>）。
     /// 用法：在 <c>SoundComponent</c> 的 <c>SoundGroups</c> 数组里逐个添加本资源，或用 <c>.tres</c> 资产复用。
     /// </remarks>
-    [GlobalClass]
-    public sealed partial class SoundGroupSetting : Resource
+    public partial class SoundGroupSetting : Resource
     {
         [Export]
         private string m_Name = string.Empty;
@@ -34,6 +33,19 @@ namespace GodotGameFramework.Runtime
 
         [Export]
         private int m_AgentHelperCount = 4;
+
+        public SoundGroupSetting()
+        {
+        }
+
+        public SoundGroupSetting(string name, bool avoidBeingReplacedBySamePriority, bool mute, float volume, int agentHelperCount)
+        {
+            m_Name = name ?? string.Empty;
+            m_AvoidBeingReplacedBySamePriority = avoidBeingReplacedBySamePriority;
+            m_Mute = mute;
+            m_Volume = volume;
+            m_AgentHelperCount = agentHelperCount;
+        }
 
         /// <summary>
         /// 获取声音组名称。

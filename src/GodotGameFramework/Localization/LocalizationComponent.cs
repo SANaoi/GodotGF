@@ -24,7 +24,7 @@ namespace GodotGameFramework.Runtime
     /// 适配层暂时没有这两个字段，因此用本组件的 <c>m_EditorLanguage</c>（<see cref="Language.Unspecified"/> 表示跟随系统语言）。
     /// </para>
     /// </remarks>
-    public sealed partial class LocalizationComponent : GameFrameworkComponent
+    public partial class LocalizationComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
 
@@ -33,25 +33,25 @@ namespace GodotGameFramework.Runtime
         private LocalizationHelperBase m_LocalizationHelper = null;
 
         [Export]
-        private bool m_EnableLoadDictionaryUpdateEvent = false;
+        protected bool m_EnableLoadDictionaryUpdateEvent = false;
 
         [Export]
-        private bool m_EnableLoadDictionaryDependencyAssetEvent = false;
+        protected bool m_EnableLoadDictionaryDependencyAssetEvent = false;
 
         [Export]
-        private string m_LocalizationHelperTypeName = "GodotGameFramework.Runtime.DefaultLocalizationHelper";
+        public string LocalizationHelperTypeName { get; set; } = "GodotGameFramework.Runtime.DefaultLocalizationHelper";
 
         [Export]
-        private LocalizationHelperBase m_CustomLocalizationHelper = null;
+        protected LocalizationHelperBase m_CustomLocalizationHelper = null;
 
         [Export]
-        private int m_CachedBytesSize = 0;
+        protected int m_CachedBytesSize = 0;
 
         /// <summary>
         /// 编辑器（或场景）指定的初始语言；<see cref="Language.Unspecified"/> 表示跟随系统语言。
         /// </summary>
         [Export]
-        private Language m_EditorLanguage = Language.Unspecified;
+        protected Language m_EditorLanguage = Language.Unspecified;
 
         /// <summary>
         /// 读取字典成功事件（Godot 惯用出口）。
@@ -74,6 +74,11 @@ namespace GodotGameFramework.Runtime
         public event EventHandler<LoadDictionaryDependencyAssetEventArgs> LoadDictionaryDependencyAsset;
 
         /// <summary>
+        /// 语言切换事件（通过 <see cref="Language"/> 属性或 <see cref="SetLanguage"/> 变更语言时触发）。
+        /// </summary>
+        public event EventHandler<Language> LanguageChanged;
+
+        /// <summary>
         /// 获取或设置本地化语言。
         /// </summary>
         public Language Language
@@ -84,7 +89,7 @@ namespace GodotGameFramework.Runtime
             }
             set
             {
-                m_LocalizationManager.Language = value;
+                SetLanguage(value);
             }
         }
 
@@ -179,7 +184,7 @@ namespace GodotGameFramework.Runtime
                 Log.Warning("Resource manager is invalid, dictionary reading from assets will not work.");
             }
 
-            m_LocalizationHelper = CreateHelper(m_LocalizationHelperTypeName, m_CustomLocalizationHelper, "Localization Helper");
+            m_LocalizationHelper = CreateHelper(LocalizationHelperTypeName, m_CustomLocalizationHelper, "Localization Helper");
             if (m_LocalizationHelper == null)
             {
                 Log.Error("Can not create localization helper.");
@@ -204,7 +209,15 @@ namespace GodotGameFramework.Runtime
         /// <param name="helperTypeName">辅助器类型名。</param>
         public void SetLocalizationHelperTypeName(string helperTypeName)
         {
-            m_LocalizationHelperTypeName = helperTypeName;
+            LocalizationHelperTypeName = helperTypeName;
+        }
+
+        /// <summary>
+        /// 以强类型方式设置本地化辅助器类型（必须在第一次 <c>_Ready</c> 之前调用）。
+        /// </summary>
+        public void SetLocalizationHelper<THelper>() where THelper : LocalizationHelperBase
+        {
+            LocalizationHelperTypeName = typeof(THelper).FullName;
         }
 
         /// <summary>
@@ -241,7 +254,18 @@ namespace GodotGameFramework.Runtime
         /// <param name="language">本地化语言。</param>
         public void SetLanguage(Language language)
         {
+            if (m_LocalizationManager == null)
+            {
+                return;
+            }
+
+            if (m_LocalizationManager.Language == language)
+            {
+                return;
+            }
+
             m_LocalizationManager.Language = language;
+            LanguageChanged?.Invoke(this, language);
         }
 
         /// <summary>

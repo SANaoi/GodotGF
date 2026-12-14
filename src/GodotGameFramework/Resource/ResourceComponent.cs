@@ -29,55 +29,74 @@ namespace GodotGameFramework.Runtime
     /// </list>
     /// 启动流程与上游一致：初始化（<see cref="InitResources"/>）→ 加载/卸载 →（可选）校验/更新。
     /// </remarks>
-    public sealed partial class ResourceComponent : GameFrameworkComponent
+    public partial class ResourceComponent : GameFrameworkComponent
     {
         [Export]
-        private string m_ManifestFileName = "resource_manifest.json";
+        protected string m_ManifestFileName = "resource_manifest.json";
 
         [Export]
-        private ResourceMode m_ResourceMode = ResourceMode.Package;
+        protected ResourceMode m_ResourceMode = ResourceMode.Package;
 
         [Export]
-        private string m_ReadOnlyPath = string.Empty;
+        protected string m_ReadOnlyPath = string.Empty;
 
         [Export]
-        private string m_ReadWritePath = string.Empty;
+        protected string m_ReadWritePath = string.Empty;
 
         [Export]
-        private string m_UpdatePrefixUri = string.Empty;
+        protected string m_UpdatePrefixUri = string.Empty;
 
         [Export]
-        private int m_UpdateRetryCount = 3;
+        protected int m_UpdateRetryCount = 3;
 
         [Export]
-        private int m_LoadTotalAgentCount = 3;
+        protected int m_LoadTotalAgentCount = 3;
 
         [Export]
-        private float m_AssetAutoReleaseInterval = 60f;
+        protected float m_AssetAutoReleaseInterval = 60f;
 
         [Export]
-        private int m_AssetCapacity = 64;
+        protected int m_AssetCapacity = 64;
 
         [Export]
-        private float m_AssetExpireTime = 60f;
+        protected float m_AssetExpireTime = 60f;
 
         [Export]
-        private int m_AssetPriority = 0;
+        protected int m_AssetPriority = 0;
 
         [Export]
-        private float m_ResourceAutoReleaseInterval = 60f;
+        protected float m_ResourceAutoReleaseInterval = 60f;
 
         [Export]
-        private int m_ResourceCapacity = 16;
+        protected int m_ResourceCapacity = 16;
 
         [Export]
-        private float m_ResourceExpireTime = 60f;
+        protected float m_ResourceExpireTime = 60f;
 
         [Export]
-        private int m_ResourcePriority = 0;
+        protected int m_ResourcePriority = 0;
 
         [Export]
-        private bool m_AutoInitResources = true;
+        protected bool m_AutoInitResources = true;
+
+        [Export]
+        protected bool m_DevFallbackToResPath = true;
+
+        /// <summary>
+        /// 获取或设置开发模式下清单缺失时是否自动按约定路径回退直读 <c>res://</c>（Release 下不生效）。
+        /// </summary>
+        public bool DevFallbackToResPath
+        {
+            get => m_ResourceManager != null ? m_ResourceManager.DevFallbackToResPath : m_DevFallbackToResPath;
+            set
+            {
+                m_DevFallbackToResPath = value;
+                if (m_ResourceManager != null)
+                {
+                    m_ResourceManager.DevFallbackToResPath = value;
+                }
+            }
+        }
 
         private GodotResourceManager m_ResourceManager = null;
         private EventComponent m_EventComponent = null;
@@ -519,6 +538,7 @@ namespace GodotGameFramework.Runtime
             m_EventComponent = GameEntry.GetComponent<EventComponent>();
 
             m_ResourceManager = new GodotResourceManager();
+            m_ResourceManager.DevFallbackToResPath = m_DevFallbackToResPath;
             m_ResourceManager.SetManifestFileName(m_ManifestFileName);
             m_ResourceManager.SetReadOnlyPath(string.IsNullOrEmpty(m_ReadOnlyPath) ? PathUtil.ReadOnlyPath : m_ReadOnlyPath);
             m_ResourceManager.SetReadWritePath(string.IsNullOrEmpty(m_ReadWritePath) ? PathUtil.ReadWritePath : m_ReadWritePath);

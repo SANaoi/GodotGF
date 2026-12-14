@@ -168,6 +168,10 @@ namespace GodotDemo.GameMain
                 {
                     loadSuccess = asset is PackedScene;
                     loadedType = asset == null ? "null" : asset.GetType().Name;
+                    if (asset != null)
+                    {
+                        resource.UnloadAsset(asset);
+                    }
                 },
                 (assetName, status, error, userData) => Log.Error("selftest load asset failed: {0} {1}", status, error)));
 
@@ -177,13 +181,17 @@ namespace GodotDemo.GameMain
 
         private void CheckDataTable()
         {
-            DataTableComponent dataTable = GameEntry.GetComponent<DataTableComponent>();
-            DataTableBase table = dataTable.HasDataTable<DRItem>("Item")
-                ? dataTable.GetDataTable(typeof(DRItem), "Item")
-                : dataTable.CreateDataTable(typeof(DRItem), "Item");
+            DataTableComponent dataTable = GameEntry.DataTable;
+            const string selfTestTableName = "SelfTestItem";
+            if (dataTable.HasDataTable<DRItem>(selfTestTableName))
+            {
+                dataTable.DestroyDataTable<DRItem>(selfTestTableName);
+            }
 
-            bool read = dataTable.ReadDataFromFile(table, "res://GameMain/DataTables/Item.bytes");
+            DataTableBase table = dataTable.CreateDataTable(typeof(DRItem), selfTestTableName);
+            bool read = dataTable.ReadDataFromFile(table, AssetUtility.GetDataTableFilePath("Item"));
             DRItem row = (table as IDataTable<DRItem>)?.GetDataRow(5000);
+            dataTable.DestroyDataTable<DRItem>(selfTestTableName);
             Check("data table read+parse", read && row != null && row.NameKey == "Item.Envelope",
                 row == null ? "row=null" : row.NameKey);
         }
@@ -248,28 +256,33 @@ namespace GodotDemo.GameMain
 
         private async Task CheckUI()
         {
-            UIComponent ui = GameEntry.GetComponent<UIComponent>();
-            if (!ui.HasUIGroup("Default"))
-            {
-                ui.AddUIGroup("Default", 0);
-            }
+            UIComponent ui = GameEntry.UI;
 
-            ui.OpenUIForm("UI/BagForm", "Default");
-            bool opened = await WaitUntil(() => ui.HasUIForm("UI/BagForm"), 300);
-            Check("ui form open", opened);
+            PlayerInventory inventory = new PlayerInventory();
+            inventory.AddItem(5000);
+            int? firstId = ui.OpenUIForm(UIFormId.BagForm, inventory);
+            int? duplicateId = ui.OpenUIForm(UIFormId.BagForm, inventory);
+            bool opened = firstId.HasValue && !duplicateId.HasValue && await WaitUntil(() => ui.HasUIForm(UIFormId.BagForm), 300);
+            Check("ui form open (via UIForm table)", opened);
 
             if (opened)
             {
-                UIForm form = ui.GetUIForm("UI/BagForm");
+                UIForm form = ui.GetUIForm(AssetUtility.GetUIFormAsset("BagForm"));
                 ui.CloseUIForm(form);
                 await NextFrame();
-                Check("ui form close", !ui.HasUIForm("UI/BagForm"));
+                Check("ui form close", !ui.HasUIForm(UIFormId.BagForm));
             }
         }
 
         private async Task CheckProcedure()
         {
             ProcedureComponent procedure = GameEntry.GetComponent<ProcedureComponent>();
+            bool reachedMenu = await WaitUntil(() => procedure.CurrentProcedure is ProcedureMenu, 900);
+            if (reachedMenu)
+            {
+                GameEntry.GetComponent<EventComponent>().Fire(this, GameStartRequestedEventArgs.Create());
+            }
+
             bool reached = await WaitUntil(
                 () => procedure.CurrentProcedure is ProcedureLevel,
                 900);
@@ -281,7 +294,7 @@ namespace GodotDemo.GameMain
         private void CheckDebugger()
         {
             DebuggerComponent debugger = GameEntry.GetComponent<DebuggerComponent>();
-            Check("debugger windows registered", debugger != null && debugger.DebuggerWindowCount >= 8,
+            Check("debugger windows registered", debugger != null && debugger.DebuggerWindowCount >= 9,
                 debugger == null ? "null" : debugger.DebuggerWindowCount.ToString());
         }
 

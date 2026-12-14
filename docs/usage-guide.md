@@ -9,27 +9,16 @@
 
 ```ini
 [autoload]
-GameEntry="*res://Bootstrap.cs"
+GameFramework="*res://Bootstrap.cs"
 ```
 
-`Bootstrap.cs` 在 `_Ready` 里按顺序挂组件：
+`Bootstrap.cs` 继承 `GameEntryHost`，作为框架唯一 autoload 入口，在 `_Ready()` 中按初始化顺序以强类型代码装配全部组件（`Base` 最先，`Procedure` 最后），无需维护 21 个场景节点或壳脚本。
 
-```csharp
-public partial class Bootstrap : Node
-{
-    public override void _Ready()
-    {
-        var host = new GameEntryHost { Name = "GameEntryHost" };
-        AddChild(host);
+- **配置流程**：调用 `procedure.SetProcedures<ProcedureLaunch>(typeof(ProcedureLaunch), ...)`；
+- **替换辅助器**：调用强类型泛型方法，如 `localization.SetLocalizationHelper<XmlLocalizationHelper>()`、`baseComponent.SetLogHelper<MyLogHelper>()`；
+- **配置实体/界面/声音组**：直接向 `entity.EntityGroups.Add(new EntityGroupSetting(...))` 添加。
 
-        host.AddChild(new BaseComponent());        // 必须最先：注册各类辅助器
-        host.AddChild(new EventComponent());
-        host.AddChild(new FsmComponent());
-        host.AddChild(new ResourceComponent());
-        // ... 其余组件
-    }
-}
-```
+运行时可在 Scene 面板切换到 **Remote** 查看 `GameFramework` 及其所有组件子节点。`Procedure` 会延迟一帧再启动入口流程，确保所有组件注册完成。
 
 之后任何脚本都可以：
 
@@ -122,7 +111,7 @@ Log.Info("ui assets: {0}", group.TotalCount);
 ## 5. 数据表
 
 ```csharp
-// DRItem 由数据表生成器产出（见 docs/porting-matrix.md 的工具链计划）
+// DRItem 由数据表生成器产出（见下方工具用法）
 IDataTable<DRItem> table = GameEntry.GetComponent<DataTableComponent>()
     .GetDataTable<DRItem>();
 
@@ -197,15 +186,20 @@ Godot 的对象只能在主线程创建/访问，所以：
 ## 11. 数据表生成器（RE_BA 工具链的 .NET 重写）
 
 ```powershell
-# txt（制表符分隔，4 行表头）→ DRxxx.cs + xxx.bytes
+# 一键批量把 samples/GodotDemo/GameMain/DataTables/*.txt 生成为 *.bytes + DR*.cs + *Id.cs（含 AssetName 列的表）
+tools\gen-datatables.cmd
+
+# 也可手动指定输入、代码目录、二进制目录和 --enum
 dotnet run --project tools/DataTableGenerator -- `
-    samples/GodotDemo/GameMain/DataTables/Item.txt `
     samples/GodotDemo/GameMain/DataTables `
-    GodotDemo.GameMain --name Item
+    samples/GodotDemo/GameMain/DataTables `
+    GodotDemo.GameMain `
+    --code-dir samples/GodotDemo/GameMain/Scripts/DataTable `
+    --bytes-dir samples/GodotDemo/GameMain/DataTables `
+    --enum
 ```
 
-产出与 RE_BA 的 `Item.bytes` **逐字节一致**（61 字节），可直接替换原文件。
-生成的 `DRxxx` 继承 `DataRowBase`，重写文本/二进制两种 `ParseDataRow`。
+生成的 `DRxxx` 继承 `DataRowBase`，重写文本和二进制两种 `ParseDataRow`；带 `AssetName` 列的表（如 `UIForm.txt`）还会自动生成 `UIFormId` 枚举，业务代码可直接 `GameEntry.UI.OpenUIForm(UIFormId.BagForm, userData)`。
 
 ## 12. 状态机与流程（RE_BA 玩法层）
 
@@ -219,7 +213,8 @@ fsm.Start<PlayerIdleState>();
 // 启动流程链：ProcedureComponent 负责创建/切换，流程里用 ChangeState<T> 推进
 procedure.SetAvailableProcedureTypeNames(
     "GameMain.ProcedureLaunch", "GameMain.ProcedurePreload",
-    "GameMain.ProcedureMenu", "GameMain.ProcedureLevel");
+    "GameMain.ProcedureChangeScene", "GameMain.ProcedureMenu",
+    "GameMain.ProcedureLevel");
 procedure.SetEntranceProcedureTypeName("GameMain.ProcedureLaunch");
 ```
 
@@ -228,7 +223,7 @@ procedure.SetEntranceProcedureTypeName("GameMain.ProcedureLaunch");
 
 ## 13. 调试器
 
-游戏内按 **F1** 打开调试面板，包含：Console（最近 200 条日志）、Time/FPS、System、Screen、
+游戏内按 **F1** 打开调试面板，包含：Console（最近 200 条日志）、Time/FPS、Procedure（当前流程和已运行时间）、System、Screen、
 Reference Pool、Object Pool、Resource、Settings（主音量/静音/暂停/帧率/语言）。
 日志来源是 `LogHistory` 环形缓冲——Godot 没有全局日志回调，所以在 `DefaultLogHelper` 出口处记录。
 
@@ -245,12 +240,30 @@ dotnet build samples/GodotDemo
 <Godot 4.8 mono> --headless --path samples/GodotDemo --quit-after 150
 ```
 
-预期输出（已验证）：
+### Demo 流程
+
+项目主场景是常驻的 `FrameworkRoot.tscn`。正常启动时，`ProcedurePreload` 准备好资源清单后，交给 `ProcedureChangeScene` 通过 `SceneComponent` 加载菜单，再进入 `ProcedureMenu`。
+点击 Start 后，菜单流程请求加载 `Scenes/Main`；新场景实例化成功后，切换流程卸载旧菜单，再进入 `ProcedureLevel`。场景请求把目标场景和目标流程写入 `DataNodeComponent`，切换器统一执行加载、卸载和流程切换。
+`SelfTest.tscn` 不需要特殊跳过逻辑：它作为当前测试场景留在引擎根节点，菜单和关卡则由 `SceneComponent` 挂在自己的 `SceneRoot` 下。
+主关卡由 `EntityComponent.ShowEntity` 动态生成 Cube、Player 和可拾取信封。玩家逻辑是框架 `EntityLogic`，
+Godot 的 `PlayerActor` 场景节点负责物理与外观。靠近信封按 **F** 拾取，按 **B** 打开背包；按 **F1** 查看当前 Procedure。
+
+桌面运行时玩家输入为 WASD 移动、Shift 奔跑、Space 冲刺、Q 瞄准。Headless 运行使用脚本输入，并自动从菜单进入关卡。
+
+仓库根目录提供 `.vscode/tasks.json` 和 `.vscode/launch.json`。安装 VS Code 的 C# 扩展，设置 `GODOT4` 环境变量指向 Godot .NET 编辑器，再从仓库根目录打开项目，按 **F5** 即可先构建再启动调试。
+
+正常启动并点击 Start 后，关键日志顺序如下（加载耗时因运行环境而异）：
 
 ```
-Game Framework Version: 2021.05.31
-Bootstrap ready, registered components: 16
-资源清单初始化完成：1 个资源，2 个资源组，内部资源版本 1。
-LoadAsset success: Scenes/Main -> PackedScene (0.020s)
-demo tick frame=120
+Bootstrap ready, BaseComponent registered: True
+PROCEDURE Launch: game=0.1.0 framework=2021.05.31
+PROCEDURE Preload done: ready=True elapsed=0.001s
+PROCEDURE ChangeScene: loading 'Scenes/Menu'
+PROCEDURE ChangeScene: loaded 'Scenes/Menu' in ...s
+PROCEDURE Menu: waiting for Start button
+PROCEDURE ChangeScene: loading 'Scenes/Main'
+PROCEDURE ChangeScene: loaded 'Scenes/Main' in ...s
+PROCEDURE ChangeScene: unloaded 'Scenes/Menu'
+PROCEDURE Level: gameplay scene is active
+物品数据表加载完成：Id=5000 NameKey=Item.Envelope Icon=Icons/Envelope
 ```

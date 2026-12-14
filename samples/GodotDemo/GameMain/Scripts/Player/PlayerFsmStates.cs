@@ -43,22 +43,6 @@ namespace GodotDemo.GameMain
         protected abstract void UpdateState(IFsm<PlayerLogic> fsm, PlayerLogic owner, float elapseSeconds);
 
         /// <summary>
-        /// 输入方向（世界空间，按相机 Y 轴投影；示例里相机固定看向 -Z）。
-        /// </summary>
-        protected static Vector3 GetMoveDirection(PlayerLogic owner)
-        {
-            Vector2 input = owner.InputFrame.Move;
-            if (input.LengthSquared() < 0.0001f)
-            {
-                return Vector3.Zero;
-            }
-
-            // 相机固定朝 -Z，所以 x 是世界 X、y 是世界 -Z。
-            Vector3 direction = new Vector3(input.X, 0f, -input.Y);
-            return direction.LengthSquared() > 1f ? direction.Normalized() : direction;
-        }
-
-        /// <summary>
         /// 处理所有状态共有的高优先级切换（冲刺/瞄准/无输入）。
         /// </summary>
         /// <returns>是否已经切换状态。</returns>
@@ -88,7 +72,7 @@ namespace GodotDemo.GameMain
                 return;
             }
 
-            Vector3 direction = GetMoveDirection(owner);
+            Vector3 direction = owner.GetMoveDirection();
             if (direction != Vector3.Zero)
             {
                 owner.DesiredForward = direction;
@@ -114,7 +98,7 @@ namespace GodotDemo.GameMain
                 return;
             }
 
-            Vector3 direction = GetMoveDirection(owner);
+            Vector3 direction = owner.GetMoveDirection();
             if (direction == Vector3.Zero)
             {
                 owner.DesiredVelocity = Vector3.Zero;
@@ -150,7 +134,7 @@ namespace GodotDemo.GameMain
                 return;
             }
 
-            Vector3 direction = GetMoveDirection(owner);
+            Vector3 direction = owner.GetMoveDirection();
             if (direction == Vector3.Zero)
             {
                 owner.DesiredVelocity = Vector3.Zero;
@@ -181,7 +165,7 @@ namespace GodotDemo.GameMain
             base.OnEnter(fsm);
             PlayerLogic owner = fsm.Owner;
             m_Elapsed = 0f;
-            Vector3 direction = GetMoveDirection(owner);
+            Vector3 direction = owner.GetMoveDirection();
             m_Direction = direction != Vector3.Zero ? direction : owner.DesiredForward;
             if (m_Direction.LengthSquared() < 0.0001f)
             {
@@ -204,7 +188,7 @@ namespace GodotDemo.GameMain
             }
 
             owner.DesiredVelocity = Vector3.Zero;
-            if (GetMoveDirection(owner) != Vector3.Zero)
+            if (owner.GetMoveDirection() != Vector3.Zero)
             {
                 ChangeState(fsm, owner.InputFrame.Run ? typeof(PlayerRunState) : typeof(PlayerMoveState));
             }
@@ -229,7 +213,7 @@ namespace GodotDemo.GameMain
             if (!owner.Aiming)
             {
                 owner.DesiredVelocity = Vector3.Zero;
-                ChangeState(fsm, GetMoveDirection(owner) != Vector3.Zero ? typeof(PlayerMoveState) : typeof(PlayerIdleState));
+                ChangeState(fsm, owner.GetMoveDirection() != Vector3.Zero ? typeof(PlayerMoveState) : typeof(PlayerIdleState));
                 return;
             }
 
@@ -238,7 +222,7 @@ namespace GodotDemo.GameMain
                 Log.Info("玩家射击（示例：无弹道实现）");
             }
 
-            Vector3 direction = GetMoveDirection(owner);
+            Vector3 direction = owner.GetMoveDirection();
             owner.DesiredVelocity = direction * owner.ConstantData.Speed * owner.ConstantData.AimMoveMultiplier;
             if (direction != Vector3.Zero)
             {

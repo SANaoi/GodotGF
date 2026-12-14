@@ -28,16 +28,16 @@ namespace GodotGameFramework.Runtime
     /// 需要显式调用 <see cref="Save"/>（与上游一致，避免频繁 IO）。
     /// </para>
     /// </remarks>
-    public sealed partial class SettingComponent : GameFrameworkComponent
+    public partial class SettingComponent : GameFrameworkComponent
     {
         private ISettingManager m_SettingManager = null;
         private SettingHelperBase m_SettingHelper = null;
 
         [Export]
-        private string m_SettingHelperTypeName = "GodotGameFramework.Runtime.DefaultSettingHelper";
+        protected string m_SettingHelperTypeName = "GodotGameFramework.Runtime.DefaultSettingHelper";
 
         [Export]
-        private SettingHelperBase m_DefaultSettingHelper = null;
+        protected SettingHelperBase m_DefaultSettingHelper = null;
 
         /// <summary>
         /// 获取游戏配置项数量。

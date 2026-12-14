@@ -25,7 +25,7 @@ namespace GodotGameFramework.Runtime
     /// 组件本身不关心具体列，只负责建表、读表、销毁表并把加载事件转发出去。
     /// </para>
     /// </remarks>
-    public sealed partial class DataTableComponent : GameFrameworkComponent
+    public partial class DataTableComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
 
@@ -33,20 +33,28 @@ namespace GodotGameFramework.Runtime
         private EventComponent m_EventComponent = null;
         private DataTableHelperBase m_DataTableHelper = null;
 
+        [ExportGroup("Events")]
         [Export]
-        private bool m_EnableLoadDataTableUpdateEvent = false;
+        protected bool m_EnableLoadDataTableUpdateEvent = false;
 
         [Export]
-        private bool m_EnableLoadDataTableDependencyAssetEvent = false;
+        protected bool m_EnableLoadDataTableDependencyAssetEvent = false;
+
+        [ExportGroup("Helper")]
+        [Export]
+        protected string m_DataTableHelperTypeName = "GodotGameFramework.Runtime.DefaultDataTableHelper";
 
         [Export]
-        private string m_DataTableHelperTypeName = "GodotGameFramework.Runtime.DefaultDataTableHelper";
+        protected DataTableHelperBase m_CustomDataTableHelper = null;
 
         [Export]
-        private DataTableHelperBase m_CustomDataTableHelper = null;
+        protected int m_CachedBytesSize = 0;
 
-        [Export]
-        private int m_CachedBytesSize = 0;
+        /// <summary>以强类型方式设置数据表辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetDataTableHelper<THelper>() where THelper : DataTableHelperBase
+        {
+            m_DataTableHelperTypeName = typeof(THelper).FullName;
+        }
 
         /// <summary>
         /// 读取数据表成功事件（Godot 惯用出口）。

@@ -23,43 +23,29 @@ namespace GodotGameFramework.Runtime
     /// 所以暂停时用一个极小值近似，并用 <see cref="IsGamePaused"/> 表达真实语义。</item>
     /// </list>
     /// </remarks>
-    public sealed partial class BaseComponent : GameFrameworkComponent
+    public partial class BaseComponent : GameFrameworkComponent
     {
         private const int DefaultDpi = 96;  // default windows dpi
         private const double PausedTimeScale = 0.0001;
 
-        [Export]
-        private string m_TextHelperTypeName = "GodotGameFramework.Runtime.DefaultTextHelper";
+        protected string m_TextHelperTypeName = "GodotGameFramework.Runtime.DefaultTextHelper";
+        protected string m_VersionHelperTypeName = "GodotGameFramework.Runtime.DefaultVersionHelper";
+        protected string m_LogHelperTypeName = "GodotGameFramework.Runtime.DefaultLogHelper";
+        protected string m_CompressionHelperTypeName = "GodotGameFramework.Runtime.DefaultCompressionHelper";
+        protected string m_JsonHelperTypeName = "GodotGameFramework.Runtime.DefaultJsonHelper";
 
-        [Export]
-        private string m_VersionHelperTypeName = "GodotGameFramework.Runtime.DefaultVersionHelper";
-
-        [Export]
-        private string m_LogHelperTypeName = "GodotGameFramework.Runtime.DefaultLogHelper";
-
-        [Export]
-        private string m_CompressionHelperTypeName = "GodotGameFramework.Runtime.DefaultCompressionHelper";
-
-        [Export]
-        private string m_JsonHelperTypeName = "GodotGameFramework.Runtime.DefaultJsonHelper";
-
-        [Export]
-        private int m_FrameRate = 60;
-
-        [Export]
-        private float m_GameSpeed = 1f;
-
-        [Export]
-        private bool m_RunInBackground = true;
-
-        [Export]
-        private bool m_NeverSleep = true;
+        protected int m_FrameRate = 60;
+        protected float m_GameSpeed = 1f;
+        protected bool m_RunInBackground = true;
+        protected bool m_NeverSleep = true;
 
         private float m_GameSpeedBeforePause = 1f;
 
         /// <summary>
         /// 获取或设置游戏帧率。
         /// </summary>
+        [ExportGroup("Runtime")]
+        [Export]
         public int FrameRate
         {
             get
@@ -69,13 +55,17 @@ namespace GodotGameFramework.Runtime
             set
             {
                 m_FrameRate = value;
-                Engine.MaxFps = value;
+                if (IsNodeReady())
+                {
+                    Engine.MaxFps = value;
+                }
             }
         }
 
         /// <summary>
         /// 获取或设置游戏速度。
         /// </summary>
+        [Export]
         public float GameSpeed
         {
             get
@@ -85,7 +75,10 @@ namespace GodotGameFramework.Runtime
             set
             {
                 m_GameSpeed = value >= 0f ? value : 0f;
-                Engine.TimeScale = m_GameSpeed <= 0f ? PausedTimeScale : m_GameSpeed;
+                if (IsNodeReady())
+                {
+                    Engine.TimeScale = m_GameSpeed <= 0f ? PausedTimeScale : m_GameSpeed;
+                }
             }
         }
 
@@ -118,6 +111,7 @@ namespace GodotGameFramework.Runtime
         /// Godot 没有 “runInBackground” 开关，但有低处理器占用模式；
         /// 允许后台运行 = 关闭低占用模式，避免窗口失焦后被降频。
         /// </remarks>
+        [Export]
         public bool RunInBackground
         {
             get
@@ -127,13 +121,17 @@ namespace GodotGameFramework.Runtime
             set
             {
                 m_RunInBackground = value;
-                OS.LowProcessorUsageMode = !value;
+                if (IsNodeReady())
+                {
+                    OS.LowProcessorUsageMode = !value;
+                }
             }
         }
 
         /// <summary>
         /// 获取或设置是否禁止休眠。
         /// </summary>
+        [Export]
         public bool NeverSleep
         {
             get
@@ -143,9 +141,63 @@ namespace GodotGameFramework.Runtime
             set
             {
                 m_NeverSleep = value;
-                DisplayServer.ScreenSetKeepOn(value);
+                if (IsNodeReady())
+                {
+                    DisplayServer.ScreenSetKeepOn(value);
+                }
             }
         }
+
+        [ExportGroup("Helpers")]
+        [Export]
+        public string TextHelperTypeName
+        {
+            get => m_TextHelperTypeName;
+            set => m_TextHelperTypeName = value;
+        }
+
+        [Export]
+        public string VersionHelperTypeName
+        {
+            get => m_VersionHelperTypeName;
+            set => m_VersionHelperTypeName = value;
+        }
+
+        [Export]
+        public string LogHelperTypeName
+        {
+            get => m_LogHelperTypeName;
+            set => m_LogHelperTypeName = value;
+        }
+
+        [Export]
+        public string CompressionHelperTypeName
+        {
+            get => m_CompressionHelperTypeName;
+            set => m_CompressionHelperTypeName = value;
+        }
+
+        [Export]
+        public string JsonHelperTypeName
+        {
+            get => m_JsonHelperTypeName;
+            set => m_JsonHelperTypeName = value;
+        }
+
+        /// <summary>以强类型方式设置文本辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetTextHelper<THelper>() where THelper : Utility.Text.ITextHelper => m_TextHelperTypeName = typeof(THelper).FullName;
+
+        /// <summary>以强类型方式设置版本辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetVersionHelper<THelper>() where THelper : GameFramework.Version.IVersionHelper => m_VersionHelperTypeName = typeof(THelper).FullName;
+
+        /// <summary>以强类型方式设置日志辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetLogHelper<THelper>() where THelper : GameFrameworkLog.ILogHelper => m_LogHelperTypeName = typeof(THelper).FullName;
+
+        /// <summary>以强类型方式设置压缩辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetCompressionHelper<THelper>() where THelper : Utility.Compression.ICompressionHelper => m_CompressionHelperTypeName = typeof(THelper).FullName;
+
+        /// <summary>以强类型方式设置 JSON 辅助器（必须在第一次 <c>_Ready</c> 之前调用）。</summary>
+        public void SetJsonHelper<THelper>() where THelper : Utility.Json.IJsonHelper => m_JsonHelperTypeName = typeof(THelper).FullName;
 
         /// <summary>
         /// 获取游戏框架组件初始化。

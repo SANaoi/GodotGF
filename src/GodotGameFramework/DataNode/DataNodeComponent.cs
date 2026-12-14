@@ -18,7 +18,7 @@ namespace GodotGameFramework.Runtime
     /// 适配层只提供“以路径字符串访问”的便捷入口。Godot 版逐成员保留相同签名，
     /// 因此 <c>DataNodeComponent.GetData&lt;VarInt32&gt;("Player/Level")</c> 之类的调用可以原样迁移。
     /// </remarks>
-    public sealed partial class DataNodeComponent : GameFrameworkComponent
+    public partial class DataNodeComponent : GameFrameworkComponent
     {
         private IDataNodeManager m_DataNodeManager = null;
 

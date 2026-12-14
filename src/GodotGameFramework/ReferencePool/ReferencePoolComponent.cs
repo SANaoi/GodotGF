@@ -39,10 +39,10 @@ namespace GodotGameFramework.Runtime
     /// <summary>
     /// 引用池组件。
     /// </summary>
-    public sealed partial class ReferencePoolComponent : GameFrameworkComponent
+    public partial class ReferencePoolComponent : GameFrameworkComponent
     {
         [Export]
-        private ReferenceStrictCheckType m_EnableStrictCheck = ReferenceStrictCheckType.AlwaysEnable;
+        protected ReferenceStrictCheckType m_EnableStrictCheck = ReferenceStrictCheckType.AlwaysEnable;
 
         /// <summary>
         /// 获取或设置是否开启强制检查。

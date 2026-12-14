@@ -88,6 +88,18 @@ namespace GodotGameFramework.Runtime
 
         // 两级缓存。
         private readonly Dictionary<string, AssetEntry> m_AssetEntries = new Dictionary<string, AssetEntry>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ManifestAsset> m_DevFallbackAssets = new Dictionary<string, ManifestAsset>(StringComparer.Ordinal);
+        private bool m_DevFallbackToResPath = true;
+
+        /// <summary>
+        /// 获取或设置开发模式下（<see cref="OS.IsDebugBuild"/>）清单查不到资源时，是否按约定路径自动回退直读 <c>res://</c>。
+        /// Release 构建下始终严格校验清单，不受此开关影响。
+        /// </summary>
+        public bool DevFallbackToResPath
+        {
+            get => m_DevFallbackToResPath;
+            set => m_DevFallbackToResPath = value;
+        }
         private readonly Dictionary<string, ResourceInfo> m_ResourceInfos = new Dictionary<string, ResourceInfo>(StringComparer.Ordinal);
 
         // 加载调度。
@@ -1273,6 +1285,82 @@ namespace GodotGameFramework.Runtime
         private static double NowSeconds()
         {
             return Time.GetTicksMsec() / 1000.0;
+        }
+
+        private ManifestAsset ResolveAssetInfo(string assetName, bool isBinary = false)
+        {
+            if (string.IsNullOrEmpty(assetName) || m_Manifest == null)
+            {
+                return null;
+            }
+
+            ManifestAsset info = m_Manifest.GetAsset(assetName);
+            if (info != null)
+            {
+                return info;
+            }
+
+            if (!m_DevFallbackToResPath || !OS.IsDebugBuild())
+            {
+                return null;
+            }
+
+            if (m_DevFallbackAssets.TryGetValue(assetName, out ManifestAsset cached))
+            {
+                return cached;
+            }
+
+            string candidatePath = FindDevFallbackPath(assetName, isBinary);
+            if (string.IsNullOrEmpty(candidatePath))
+            {
+                return null;
+            }
+
+            string typeName = isBinary
+                ? ManifestAsset.BinaryTypeName
+                : (candidatePath.EndsWith(".tscn", StringComparison.OrdinalIgnoreCase) ? "PackedScene" : "Resource");
+            ManifestAsset fallback = new ManifestAsset(assetName, candidatePath, typeName, 0L);
+            m_DevFallbackAssets[assetName] = fallback;
+            Log.Info("[DevFallback] 清单中未登记 '{0}'，开发模式已按路径直读：{1}", assetName, candidatePath);
+            return fallback;
+        }
+
+        private static string FindDevFallbackPath(string assetName, bool isBinary)
+        {
+            string[] candidates = PathUtil.IsGodotPath(assetName)
+                ? new[] { assetName }
+                : isBinary
+                    ? new[]
+                    {
+                        "res://Assets/" + assetName,
+                        "res://" + assetName,
+                    }
+                    : new[]
+                    {
+                        "res://Assets/" + assetName + ".tscn",
+                        "res://Assets/" + assetName + ".tres",
+                        "res://Assets/" + assetName,
+                        "res://" + assetName + ".tscn",
+                        "res://" + assetName,
+                    };
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                string path = candidates[i];
+                if (isBinary)
+                {
+                    if (GodotResourceFile.Exists(path))
+                    {
+                        return path;
+                    }
+                }
+                else if (GodotResourceFile.Exists(path) || ResourceLoader.Exists(path))
+                {
+                    return path;
+                }
+            }
+
+            return null;
         }
 
         private AssetEntry GetOrCreateAssetEntry(ManifestAsset info)

@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Dictionaries>
   <Dictionary Language="ChineseSimplified">
-    <String Key="Menu.SettingButton" Value="设置" />
-    <String Key="Menu.StartButton" Value="开始" />
-    <String Key="Setting.Language" Value="语言" />
-    <String Key="Setting.LanguageTips" Value="是否切换语言？" />
-    <String Key="Dialog.ConfirmButton" Value="确认" />
-    <String Key="Dialog.CancelButton" Value="取消" />
-    <String Key="Bag.Player" Value="玩家" />
-    <String Key="Player.HP" Value="生命值" />
-    <String Key="Player.Speed" Value="速度" />
+	<String Key="Menu.SettingButton" Value="设置" />
+	<String Key="Menu.StartButton" Value="开始" />
+	<String Key="Menu.QuitButton" Value="退出" />
+	<String Key="Setting.Language" Value="语言" />
+	<String Key="Setting.LanguageTips" Value="是否切换语言？" />
+	<String Key="Dialog.ConfirmButton" Value="确认" />
+	<String Key="Dialog.CancelButton" Value="取消" />
+	<String Key="Bag.Player" Value="玩家" />
+	<String Key="Bag.Title" Value="背包" />
+	<String Key="Bag.Summary" Value="{0}/{1} 格，共 {2} 件" />
+	<String Key="Item.Envelope" Value="信封" />
+	<String Key="Hud.PickupHint" Value="靠近信封后按 F 拾取" />
+	<String Key="Hud.Controls" Value="WASD 移动   Shift 奔跑   Space 冲刺   Q 瞄准   F 拾取   B 背包" />
+	<String Key="Hud.InventoryEmpty" Value="背包：空" />
+	<String Key="Hud.InventorySummary" Value="背包：{0} x{1}（{2}/{3} 格，拾取 {4} 次）" />
+	<String Key="Player.HP" Value="生命值" />
+	<String Key="Player.Speed" Value="速度" />
   </Dictionary>
 </Dictionaries>

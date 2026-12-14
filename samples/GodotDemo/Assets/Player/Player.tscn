@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://GameMain/Scripts/Player/PlayerLogic.cs" id="1_player"]
+[ext_resource type="Script" path="res://GameMain/Scripts/Player/PlayerActor.cs" id="1_player"]
+[ext_resource type="Script" path="res://GameMain/Scripts/Player/PlayerCameraRig.cs" id="2_camera_rig"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
 radius = 0.4
@@ -26,3 +27,15 @@ material_override = SubResource("StandardMaterial3D_player")
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("CapsuleShape3D_player")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_camera_rig")
+FollowHeight = 1.2
+CameraDistance = 4.5
+MouseSensitivity = 0.0035
+MinPitchDegrees = -65.0
+MaxPitchDegrees = 15.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
+fov = 68.0

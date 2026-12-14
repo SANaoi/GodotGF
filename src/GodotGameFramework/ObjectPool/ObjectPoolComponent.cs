@@ -17,7 +17,7 @@ namespace GodotGameFramework.Runtime
     /// <summary>
     /// 对象池组件。
     /// </summary>
-    public sealed partial class ObjectPoolComponent : GameFrameworkComponent
+    public partial class ObjectPoolComponent : GameFrameworkComponent
     {
         private IObjectPoolManager m_ObjectPoolManager = null;
         private readonly List<IObjectPool<ObjectPoolObject>> m_NodeObjectPools = new List<IObjectPool<ObjectPoolObject>>();

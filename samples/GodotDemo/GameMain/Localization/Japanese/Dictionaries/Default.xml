@@ -3,11 +3,19 @@
   <Dictionary Language="Japanese">
     <String Key="Menu.SettingButton" Value="設定" />
     <String Key="Menu.StartButton" Value="開始" />
+    <String Key="Menu.QuitButton" Value="終了" />
     <String Key="Setting.Language" Value="言語" />
     <String Key="Setting.LanguageTips" Value="言語を切り替えますか？" />
     <String Key="Dialog.ConfirmButton" Value="確認" />
     <String Key="Dialog.CancelButton" Value="取消" />
     <String Key="Bag.Player" Value="プレイヤー" />
+    <String Key="Bag.Title" Value="持ち物" />
+    <String Key="Bag.Summary" Value="{0}/{1} 枠、合計 {2} 個" />
+    <String Key="Item.Envelope" Value="封筒" />
+    <String Key="Hud.PickupHint" Value="封筒の近くで F を押すと拾う" />
+    <String Key="Hud.Controls" Value="WASD 移動   Shift 走る   Space ダッシュ   Q 照準   F 拾う   B 持ち物" />
+    <String Key="Hud.InventoryEmpty" Value="持ち物：空" />
+    <String Key="Hud.InventorySummary" Value="持ち物：{0} x{1}（{2}/{3} 枠、{4} 回拾得）" />
     <String Key="Player.HP" Value="体力" />
     <String Key="Player.Speed" Value="速度" />
   </Dictionary>

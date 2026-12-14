@@ -37,7 +37,7 @@ namespace GodotGameFramework.Runtime
     /// 转发给事件组件的那一路本就是线程安全队列，保持原样。
     /// </para>
     /// </remarks>
-    public sealed partial class NetworkComponent : GameFrameworkComponent
+    public partial class NetworkComponent : GameFrameworkComponent
     {
         private INetworkManager m_NetworkManager = null;
         private EventComponent m_EventComponent = null;

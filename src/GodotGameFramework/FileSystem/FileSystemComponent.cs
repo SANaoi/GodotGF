@@ -24,15 +24,15 @@ namespace GodotGameFramework.Runtime
     /// 组件这一层保持同名同义，`CreateFileSystem` / `LoadFileSystem` / `DestroyFileSystem` 的调用方式不变。
     /// </para>
     /// </remarks>
-    public sealed partial class FileSystemComponent : GameFrameworkComponent
+    public partial class FileSystemComponent : GameFrameworkComponent
     {
         private IFileSystemManager m_FileSystemManager = null;
 
         [Export]
-        private string m_FileSystemHelperTypeName = "GodotGameFramework.Runtime.DefaultFileSystemHelper";
+        protected string m_FileSystemHelperTypeName = "GodotGameFramework.Runtime.DefaultFileSystemHelper";
 
         [Export]
-        private FileSystemHelperBase m_CustomFileSystemHelper = null;
+        protected FileSystemHelperBase m_CustomFileSystemHelper = null;
 
         /// <summary>
         /// 获取文件系统数量。

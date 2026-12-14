@@ -41,7 +41,7 @@ namespace GodotGameFramework.Runtime
     /// 事件参数直接复用核心库的 <see cref="LoadSceneSuccessEventArgs"/> 等类型。
     /// </para>
     /// </remarks>
-    public sealed partial class SceneComponent : GameFrameworkComponent
+    public partial class SceneComponent : GameFrameworkComponent
     {
         private const int DefaultPriority = 0;
         private const string DefaultSceneRootName = "Scene Root";
@@ -50,6 +50,7 @@ namespace GodotGameFramework.Runtime
 
         private ISceneManager m_SceneManager = null;
         private ResourceComponent m_ResourceComponent = null;
+        private int m_MainThreadId;
         private Node m_SceneRootNode = null;
         private Camera3D m_MainCamera = null;
         private readonly Dictionary<string, SceneInstance> m_SceneInstances = new Dictionary<string, SceneInstance>(StringComparer.Ordinal);
@@ -57,13 +58,13 @@ namespace GodotGameFramework.Runtime
         private readonly HashSet<string> m_AbortingSceneLoads = new HashSet<string>(StringComparer.Ordinal);
 
         [Export]
-        private bool m_EnableLoadSceneUpdateEvent = true;
+        protected bool m_EnableLoadSceneUpdateEvent = true;
 
         [Export]
-        private bool m_EnableLoadSceneDependencyAssetEvent = true;
+        protected bool m_EnableLoadSceneDependencyAssetEvent = true;
 
         [Export]
-        private NodePath m_SceneRoot = null;
+        protected NodePath m_SceneRoot = null;
 
         /// <summary>
         /// 加载场景成功事件。
@@ -173,6 +174,8 @@ namespace GodotGameFramework.Runtime
         /// <inheritdoc/>
         public override void _Ready()
         {
+            // Godot 的 OS 主线程 ID 与 .NET ManagedThreadId 属于不同编号空间，不能直接比较。
+            m_MainThreadId = System.Environment.CurrentManagedThreadId;
             base._Ready();
 
             // 以下等价上游 Start()。
@@ -575,10 +578,9 @@ namespace GodotGameFramework.Runtime
         /// 判断当前是否在 Godot 主线程。
         /// </summary>
         /// <returns>是否在主线程。</returns>
-        private static bool IsMainThread()
+        private bool IsMainThread()
         {
-            // Godot 里 Environment 同时指 Godot.Environment（环境光照资源）与 System.Environment，这里要写全名。
-            return Convert.ToInt64(OS.GetMainThreadId()) == System.Environment.CurrentManagedThreadId;
+            return m_MainThreadId != 0 && m_MainThreadId == System.Environment.CurrentManagedThreadId;
         }
 
         /// <summary>

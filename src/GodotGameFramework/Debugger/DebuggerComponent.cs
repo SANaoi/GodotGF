@@ -25,16 +25,16 @@ namespace GodotGameFramework.Runtime
     /// </list>
     /// 快捷键：默认 <c>F1</c> 开关面板（可在 Inspector 里改）。
     /// </remarks>
-    public sealed partial class DebuggerComponent : GameFrameworkComponent
+    public partial class DebuggerComponent : GameFrameworkComponent
     {
         [Export]
-        private Key m_ToggleKey = Key.F1;
+        protected Key m_ToggleKey = Key.F1;
 
         [Export]
-        private int m_Layer = 100;
+        protected int m_Layer = 100;
 
         [Export]
-        private Vector2 m_PanelSize = new Vector2(680f, 420f);
+        protected Vector2 m_PanelSize = new Vector2(680f, 420f);
 
         private IDebuggerManager m_DebuggerManager;
 
@@ -102,9 +102,8 @@ namespace GodotGameFramework.Runtime
                 return;
             }
 
-            // 核心库只负责窗口的 OnUpdate（由 GameFrameworkEntry 驱动），
-            // OnDraw 需要「界面系统」来调用——上游是 OnGUI，这里是每帧刷一次。
-            m_DebuggerManager.DebuggerWindowRoot.OnDraw();
+            // 核心库 DebuggerWindowGroup.OnDraw() 是空实现，由适配层直接驱动当前激活窗口刷新。
+            m_CurrentWindow?.OnDraw();
 
             if (m_StatusLabel != null)
             {
@@ -190,6 +189,9 @@ namespace GodotGameFramework.Runtime
                 m_ContentPanel.AddChild(window.Root);
             }
 
+            // 切窗后立即刷新一次，避免首帧闪烁占位符 "-"。
+            m_CurrentWindow.OnDraw();
+
             // 让核心库的 SelectedIndex 与 UI 保持一致（窗口组会转发 OnEnter/OnDraw）。
             IDebuggerWindowGroup root = m_DebuggerManager.DebuggerWindowRoot;
             if (root != null && root.SelectedIndex != index)
@@ -270,11 +272,16 @@ namespace GodotGameFramework.Runtime
         {
             RegisterWindow("Console", new ConsoleWindow());
             RegisterWindow("Time", new TimeWindow());
-            RegisterWindow("System", new SystemInformationWindow());
-            RegisterWindow("Screen", new ScreenWindow());
+            RegisterWindow("Procedure", new ProcedureWindow());
+            RegisterWindow("Event", new EventWindow());
+            RegisterWindow("Data Node", new DataNodeWindow());
+            RegisterWindow("FSM", new FsmWindow());
+            RegisterWindow("Entity & UI", new RuntimeObjectsWindow());
             RegisterWindow("Reference Pool", new ReferencePoolWindow());
             RegisterWindow("Object Pool", new ObjectPoolWindow());
             RegisterWindow("Resource", new ResourceWindow());
+            RegisterWindow("System", new SystemInformationWindow());
+            RegisterWindow("Screen", new ScreenWindow());
             RegisterWindow("Settings", new SettingsWindow());
         }
 

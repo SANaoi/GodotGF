@@ -209,35 +209,36 @@ namespace DataTableGenerator
         {
             try
             {
+                string trimmed = TrimCell(raw);
                 switch (field.Type)
                 {
                     case "int":
-                        writer.Write(int.Parse(raw, CultureInfo.InvariantCulture));
+                        writer.Write(int.Parse(trimmed, CultureInfo.InvariantCulture));
                         break;
 
                     case "long":
-                        writer.Write(long.Parse(raw, CultureInfo.InvariantCulture));
+                        writer.Write(long.Parse(trimmed, CultureInfo.InvariantCulture));
                         break;
 
                     case "float":
-                        writer.Write(float.Parse(raw, CultureInfo.InvariantCulture));
+                        writer.Write(float.Parse(trimmed, CultureInfo.InvariantCulture));
                         break;
 
                     case "double":
-                        writer.Write(double.Parse(raw, CultureInfo.InvariantCulture));
+                        writer.Write(double.Parse(trimmed, CultureInfo.InvariantCulture));
                         break;
 
                     case "bool":
-                        writer.Write(bool.Parse(raw));
+                        writer.Write(bool.Parse(trimmed));
                         break;
 
                     case "string":
-                        writer.Write(raw ?? string.Empty);
+                        writer.Write(trimmed);
                         break;
 
                     case "Vector2":
                     {
-                        float[] values = ParseFloats(raw, 2);
+                        float[] values = ParseFloats(trimmed, 2);
                         writer.Write(values[0]);
                         writer.Write(values[1]);
                         break;
@@ -245,7 +246,7 @@ namespace DataTableGenerator
 
                     case "Vector3":
                     {
-                        float[] values = ParseFloats(raw, 3);
+                        float[] values = ParseFloats(trimmed, 3);
                         writer.Write(values[0]);
                         writer.Write(values[1]);
                         writer.Write(values[2]);
@@ -254,7 +255,7 @@ namespace DataTableGenerator
 
                     case "Color":
                     {
-                        float[] values = ParseFloats(raw, 4);
+                        float[] values = ParseFloats(trimmed, 4);
                         writer.Write(values[0]);
                         writer.Write(values[1]);
                         writer.Write(values[2]);
@@ -264,7 +265,7 @@ namespace DataTableGenerator
 
                     case "int[]":
                     {
-                        int[] values = ParseIntArray(raw);
+                        int[] values = ParseIntArray(trimmed);
                         writer.Write(values.Length);
                         for (int i = 0; i < values.Length; i++)
                         {
@@ -279,6 +280,17 @@ namespace DataTableGenerator
             {
                 throw new InvalidDataException($"第 {rowIndex + 1} 行字段 '{field.Name}' 的值 '{raw}' 无法解析为 {field.Type}：{exception.Message}");
             }
+        }
+
+        private static string TrimCell(string raw)
+        {
+            if (string.IsNullOrEmpty(raw))
+            {
+                return string.Empty;
+            }
+
+            // Excel 导出带逗号的字段（如 """0,0.6,0"""）会包裹多层引号，解析前统一剥离。
+            return raw.Trim().Trim('"').Trim();
         }
 
         private static float[] ParseFloats(string raw, int count)
