@@ -147,6 +147,11 @@ namespace GodotGameFramework.Runtime
                 m_DebuggerManager.ActiveWindow = active;
             }
 
+            if (m_CanvasLayer != null)
+            {
+                m_CanvasLayer.Visible = active;
+            }
+
             if (m_Panel != null)
             {
                 m_Panel.Visible = active;
@@ -206,6 +211,7 @@ namespace GodotGameFramework.Runtime
             {
                 Name = "DebuggerCanvas",
                 Layer = m_Layer,
+                Visible = false,
             };
             AddChild(m_CanvasLayer);
 
@@ -214,8 +220,8 @@ namespace GodotGameFramework.Runtime
                 Name = "DebuggerRoot",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             };
-            root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             m_CanvasLayer.AddChild(root);
+            root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
             m_Panel = new PanelContainer
             {

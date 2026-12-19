@@ -116,7 +116,6 @@ namespace GodotGameFramework.Runtime
                     uiForm = new UIForm();
                     uiForm.Name = Utility.Text.Format("{0} (UIForm)", instance.Name);
                     uiForm.MouseFilter = Control.MouseFilterEnum.Ignore;
-                    uiForm.SetAnchorsPreset(Control.LayoutPreset.FullRect);
                     uiForm.AddChild(instance);
                 }
             }
@@ -131,6 +130,9 @@ namespace GodotGameFramework.Runtime
             {
                 uiGroupHelper.Root.AddChild(uiForm);
             }
+
+            // 挂入父节点后再设满屏锚点与偏移，确保父级尺寸正确传递到子界面（如 CenterContainer）。
+            uiForm.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
             uiForm.SetHandle(instance);
             return uiForm;

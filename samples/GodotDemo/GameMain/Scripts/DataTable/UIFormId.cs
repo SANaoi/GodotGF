@@ -14,7 +14,19 @@ namespace GodotDemo.GameMain
         /// <summary>未定义。</summary>
         Undefined = 0,
 
+        /// <summary>主菜单</summary>
+        MenuForm = 100,
+
+        /// <summary>设置</summary>
+        SettingForm = 102,
+
+        /// <summary>准星</summary>
+        CrosshairForm = 103,
+
         /// <summary>背包</summary>
         BagForm = 104,
+
+        /// <summary>关卡HUD</summary>
+        HudForm = 106,
     }
 }

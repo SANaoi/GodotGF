@@ -66,7 +66,7 @@ namespace GodotGameFramework.Runtime
             // 界面组根节点只是容器：自身不参与命中测试，避免吞掉下层的鼠标事件。
             m_Root.MouseFilter = Control.MouseFilterEnum.Ignore;
             AddChild(m_Root);
-            m_Root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            m_Root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             return m_Root;
         }
     }

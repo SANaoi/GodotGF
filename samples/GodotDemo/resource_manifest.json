@@ -8,7 +8,17 @@
 	  "name": "Entity/Cube",
 	  "path": "res://Assets/Entity/Cube.tscn",
 	  "type": "PackedScene",
-	  "length": 431,
+	  "length": 680,
+	  "groups": [
+        "Entity"
+	  ],
+	  "dependencies": []
+	},
+	{
+	  "name": "Entity/HitEffect",
+	  "path": "res://Assets/Entity/HitEffect.tscn",
+	  "type": "PackedScene",
+	  "length": 483,
 	  "groups": [
         "Entity"
 	  ],
@@ -25,12 +35,32 @@
 	  "dependencies": []
 	},
 	{
+	  "name": "Entity/Projectile",
+	  "path": "res://Assets/Entity/Projectile.tscn",
+	  "type": "PackedScene",
+	  "length": 487,
+	  "groups": [
+        "Entity"
+	  ],
+	  "dependencies": []
+	},
+	{
 	  "name": "Player/Player",
 	  "path": "res://Assets/Player/Player.tscn",
 	  "type": "PackedScene",
-	  "length": 1083,
+	  "length": 1417,
 	  "groups": [
         "Player"
+	  ],
+	  "dependencies": []
+	},
+	{
+	  "name": "Scenes/FrameworkRoot",
+	  "path": "res://Assets/Scenes/FrameworkRoot.tscn",
+	  "type": "PackedScene",
+	  "length": 61,
+	  "groups": [
+        "Scenes"
 	  ],
 	  "dependencies": []
 	},
@@ -38,7 +68,7 @@
 	  "name": "Scenes/Main",
 	  "path": "res://Assets/Scenes/Main.tscn",
 	  "type": "PackedScene",
-	  "length": 2272,
+	  "length": 1662,
 	  "groups": [
         "Scenes"
 	  ],
@@ -48,7 +78,7 @@
 	  "name": "Scenes/Menu",
 	  "path": "res://Assets/Scenes/Menu.tscn",
 	  "type": "PackedScene",
-	  "length": 1023,
+	  "length": 54,
 	  "groups": [
         "Scenes"
 	  ],
@@ -71,6 +101,46 @@
         "UI"
 	  ],
 	  "dependencies": []
+	},
+	{
+	  "name": "UI/CrosshairForm",
+	  "path": "res://Assets/UI/CrosshairForm.tscn",
+	  "type": "PackedScene",
+	  "length": 1331,
+	  "groups": [
+        "UI"
+	  ],
+	  "dependencies": []
+	},
+	{
+	  "name": "UI/HudForm",
+	  "path": "res://Assets/UI/HudForm.tscn",
+	  "type": "PackedScene",
+	  "length": 1167,
+	  "groups": [
+        "UI"
+	  ],
+	  "dependencies": []
+	},
+	{
+	  "name": "UI/MenuForm",
+	  "path": "res://Assets/UI/MenuForm.tscn",
+	  "type": "PackedScene",
+	  "length": 1194,
+	  "groups": [
+        "UI"
+	  ],
+	  "dependencies": []
+	},
+	{
+	  "name": "UI/SettingForm",
+	  "path": "res://Assets/UI/SettingForm.tscn",
+	  "type": "PackedScene",
+	  "length": 2239,
+	  "groups": [
+        "UI"
+	  ],
+	  "dependencies": []
 	}
   ],
   "groups": [
@@ -78,7 +148,9 @@
 	  "name": "Entity",
 	  "assets": [
 		"Entity/Cube",
-        "Entity/PickupEnvelope"
+		"Entity/HitEffect",
+		"Entity/PickupEnvelope",
+        "Entity/Projectile"
 	  ]
 	},
 	{
@@ -90,6 +162,7 @@
 	{
 	  "name": "Scenes",
 	  "assets": [
+		"Scenes/FrameworkRoot",
 		"Scenes/Main",
         "Scenes/Menu"
 	  ]
@@ -97,7 +170,11 @@
 	{
 	  "name": "UI",
 	  "assets": [
-        "UI/BagForm"
+		"UI/BagForm",
+		"UI/CrosshairForm",
+		"UI/HudForm",
+		"UI/MenuForm",
+        "UI/SettingForm"
 	  ]
 	}
   ]

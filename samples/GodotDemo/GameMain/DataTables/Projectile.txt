@@ -1,0 +1,5 @@
+#	子弹数据配置表						
+#	Id		Damage	Speed	SplashDamage	SplashRange	HitEffectId
+#	int		float	float	float	float	int
+#	配置编号	策划备注	伤害	射速	溅射伤害	溅射范围	击中特效编号
+	3000	步枪子弹	25	24	0	0	4000

@@ -98,6 +98,7 @@ PROCEDURE Level: gameplay scene is active
 - [docs/architecture.md](docs/architecture.md)：本移植的工程约定与生命周期约束
 - [docs/resource-design.md](docs/resource-design.md)：资源系统替换设计
 - [docs/porting-matrix.md](docs/porting-matrix.md)：逐模块移植状态、保真度、验证记录
+- [docs/coding-standards.md](docs/coding-standards.md)：架构分层、实体/UI/事件/引用池防泄漏与命名规范
 - [docs/usage-guide.md](docs/usage-guide.md)：Godot 中使用各模块的示例代码
 
 ## 许可

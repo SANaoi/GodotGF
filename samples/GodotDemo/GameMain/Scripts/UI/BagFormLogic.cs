@@ -1,52 +1,32 @@
 ﻿//------------------------------------------------------------
 // Game Framework - Godot port (demo / RE_BA integration)
-// Ported from SANaoi/RE_BA: Assets/GameMain/Scripts/UI/UGuiForm.cs + BagForm.cs + ItemCellForm.cs
-// Original project: Game Framework by Jiang Yin (MIT)
-// Godot adaptation: this repository's contributors, MIT.
+// Ported from SANaoi/RE_BA: Assets/GameMain/Scripts/UI/BagForm.cs + ItemCellForm.cs
 //------------------------------------------------------------
 
-using System;
-using GameFramework;
-using GameFramework.Event;
 using Godot;
 using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
 {
-    /// <summary>
-    /// 背包界面逻辑（RE_BA 的 <c>BagForm</c> + <c>ItemCellForm</c> 的 Godot 版）。
-    /// </summary>
-    /// <remarks>
-    /// RE_BA 用 UGUI 的 ScrollRect + 预制体格子；Godot 版用 <c>GridContainer</c> 动态生成格子，
-    /// 每个格子是一个 <c>PanelContainer</c>（图标色块 + 名称 + 数量），不额外做格子预制体。
-    ///
-    /// 生命周期与上游一致：<see cref="OnOpen"/> 拿 userData（背包），
-    /// <see cref="OnClose"/> 退订事件避免界面隐藏后还被回调。
-    /// </remarks>
-    public partial class BagFormLogic : UIFormLogic
+    /// <summary>背包界面逻辑：继承 GodotUIFormBase，自动支持语言热刷新与 UIWindowController 管理。</summary>
+    public sealed partial class BagFormLogic : GodotUIFormBase
     {
-        /// <summary>格子列数。</summary>
         public const int ColumnCount = 6;
 
         private GridContainer m_Grid;
         private Label m_Title;
         private Label m_Summary;
         private Button m_CloseButton;
-
         private PlayerInventory m_Inventory;
 
-        /// <summary>关闭时触发（由外部决定怎么关，逻辑层不直接引用 UIComponent）。</summary>
-        public event System.Action CloseRequested;
-
-        /// <inheritdoc/>
         protected override void OnInit(object userData)
         {
             base.OnInit(userData);
 
-            m_Grid = GetNodeOrNull<GridContainer>("../Panel/Layout/Grid");
-            m_Title = GetNodeOrNull<Label>("../Panel/Layout/Header/Title");
-            m_Summary = GetNodeOrNull<Label>("../Panel/Layout/Summary");
-            m_CloseButton = GetNodeOrNull<Button>("../Panel/Layout/Header/CloseButton");
+            m_Grid = GetControl<GridContainer>("Panel/Layout/Grid");
+            m_Title = GetControl<Label>("Panel/Layout/Header/Title");
+            m_Summary = GetControl<Label>("Panel/Layout/Summary");
+            m_CloseButton = GetControl<Button>("Panel/Layout/Header/CloseButton");
 
             if (m_Grid == null)
             {
@@ -55,14 +35,14 @@ namespace GodotDemo.GameMain
 
             if (m_CloseButton != null)
             {
-                m_CloseButton.Pressed += () => CloseRequested?.Invoke();
+                m_CloseButton.Pressed += CloseForm;
             }
         }
 
-        /// <inheritdoc/>
         protected override void OnOpen(object userData)
         {
             base.OnOpen(userData);
+            UIWindowController.RegisterForm(UIFormId.BagForm, lockGameplayInput: true, showCursor: true, closeByEscape: true);
 
             m_Inventory = userData as PlayerInventory;
             if (m_Inventory != null)
@@ -70,14 +50,12 @@ namespace GodotDemo.GameMain
                 m_Inventory.Changed += Refresh;
             }
 
-            GameEntry.Event?.Subscribe(LanguageChangedEventArgs.EventId, OnLanguageChanged);
             Refresh();
         }
 
-        /// <inheritdoc/>
         protected override void OnClose(bool isShutdown, object userData)
         {
-            GameEntry.Event?.Unsubscribe(LanguageChangedEventArgs.EventId, OnLanguageChanged);
+            UIWindowController.UnregisterForm(UIFormId.BagForm);
 
             if (m_Inventory != null)
             {
@@ -88,14 +66,12 @@ namespace GodotDemo.GameMain
             base.OnClose(isShutdown, userData);
         }
 
-        private void OnLanguageChanged(object sender, GameEventArgs e)
+        protected override void RefreshLocalization()
         {
+            base.RefreshLocalization();
             Refresh();
         }
 
-        /// <summary>
-        /// 按背包内容重建格子。
-        /// </summary>
         public void Refresh()
         {
             if (m_Grid == null)
@@ -129,14 +105,17 @@ namespace GodotDemo.GameMain
 
             if (m_Summary != null)
             {
-                m_Summary.Text = string.Format(Localize("Bag.Summary", "{0}/{1} 格，共 {2} 件"),
-                    m_Inventory.UsedSlotCount, m_Inventory.Capacity, totalCount);
+                m_Summary.Text = string.Format(
+                    Localize("Bag.Summary", "{0}/{1} 格，共 {2} 件"),
+                    m_Inventory.UsedSlotCount,
+                    m_Inventory.Capacity,
+                    totalCount);
             }
 
             Log.Info("BAG grid refreshed: cells={0} total={1}", m_Inventory.Items.Count, totalCount);
         }
 
-        private Control CreateCell(InventoryItemStack stack)
+        private static Control CreateCell(InventoryItemStack stack)
         {
             PanelContainer cell = new PanelContainer
             {
@@ -171,11 +150,6 @@ namespace GodotDemo.GameMain
             layout.AddChild(count);
 
             return cell;
-        }
-
-        private static string Localize(string key, string fallback)
-        {
-            return GameEntry.Localization.GetStringOrFallback(key, fallback);
         }
     }
 }

@@ -1,5 +1,4 @@
 using GameFramework;
-using GameFramework.DataTable;
 using GameFramework.Fsm;
 using GameFramework.Localization;
 using GameFramework.Procedure;
@@ -8,7 +7,7 @@ using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
 {
-    /// <summary>等待资源清单初始化，预加载公共数据表与默认语言字典，完成后进入主菜单。</summary>
+    /// <summary>等待资源清单初始化，批量预加载全部 6 张配置表与默认语言字典，完成后切换到菜单场景。</summary>
     public sealed class ProcedurePreload : ProcedureBaseEx
     {
         private bool m_ReportedTimeout;
@@ -32,7 +31,7 @@ namespace GodotDemo.GameMain
                 m_SceneTransitionStarted = true;
                 ProcedureSceneTransition.Request(
                     dataNode: GameEntry.DataNode,
-                    sceneAssetName: AssetUtility.GetSceneAsset("Menu"),
+                    sceneAssetName: GameExtensions.GetSceneAssetName(SceneId.Menu),
                     nextProcedure: ProcedureSceneTransition.Menu,
                     requestingProcedureType: GetType());
                 ChangeTo<ProcedureChangeScene>(procedureOwner);
@@ -48,22 +47,17 @@ namespace GodotDemo.GameMain
 
         private static void PreloadGameData()
         {
-            // 1. 预加载公共数据表（物品表、界面配置表）
-            IDataTable<DRItem> itemTable = GameEntry.DataTable?.LoadDataTableFromFile<DRItem>("Item");
-            DRItem envelope = itemTable?.GetDataRow(5000);
-            if (envelope != null)
+            if (GameEntry.DataTable != null)
             {
-                Log.Info("物品数据表加载完成：Id={0} NameKey={1} Icon={2}",
-                    envelope.Id, envelope.NameKey, envelope.IconAsset);
+                GameEntry.DataTable.LoadDataTableFromFile<DRScene>("Scene");
+                GameEntry.DataTable.LoadDataTableFromFile<DRUIForm>("UIForm");
+                GameEntry.DataTable.LoadDataTableFromFile<DREntity>("Entity");
+                GameEntry.DataTable.LoadDataTableFromFile<DRPlayer>("Player");
+                GameEntry.DataTable.LoadDataTableFromFile<DRProjectile>("Projectile");
+                GameEntry.DataTable.LoadDataTableFromFile<DRItem>("Item");
+                Log.Info("所有配置表预加载完成（Scene/UIForm/Entity/Player/Projectile/Item）。");
             }
 
-            IDataTable<DRUIForm> uiFormTable = GameEntry.DataTable?.LoadDataTableFromFile<DRUIForm>("UIForm");
-            if (uiFormTable != null)
-            {
-                Log.Info("界面配置表加载完成：{0} 条记录", uiFormTable.Count);
-            }
-
-            // 2. 预加载默认语言字典
             LocalizationComponent localization = GameEntry.Localization;
             if (localization != null)
             {
@@ -74,7 +68,6 @@ namespace GodotDemo.GameMain
                 }
                 else
                 {
-                    // SetLanguage 会触发 Bootstrap.OnLanguageChanged 自动加载对应字典
                     localization.SetLanguage(target);
                 }
             }

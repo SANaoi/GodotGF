@@ -1,0 +1,5 @@
+#	角色配置表					
+#	Id		HP	Speed	ProjectileEntityId	ProjectileType
+#	int		float	float	int	string
+#	角色编号	策划备注	最大生命	基础移速	子弹实体编号	子弹逻辑类名
+	1001	默认玩家	100	3.0	3000	ProjectileRifleLogic

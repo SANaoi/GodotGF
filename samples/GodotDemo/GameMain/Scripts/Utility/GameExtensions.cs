@@ -6,7 +6,6 @@ using System;
 using GameFramework;
 using GameFramework.DataTable;
 using GameFramework.Localization;
-using Godot;
 using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
@@ -24,16 +23,36 @@ namespace GodotDemo.GameMain
             return ++s_SerialId;
         }
 
-        /// <summary>自动分配编号并显示实体，返回生成的实体 Id。</summary>
-        public static int ShowEntity<TLogic>(
+        /// <summary>按 Entity 配置表与 EntityData 显示实体。</summary>
+        public static void ShowEntity(
             this EntityComponent entityComponent,
-            string assetName,
-            string entityGroupName,
-            object userData = null) where TLogic : EntityLogic
+            Type logicType,
+            string entityGroup,
+            string assetFolder,
+            int priority,
+            EntityData data)
         {
-            int entityId = entityComponent.GenerateEntitySerialId();
-            entityComponent.ShowEntity<TLogic>(entityId, assetName, entityGroupName, userData);
-            return entityId;
+            if (entityComponent == null || logicType == null || data == null)
+            {
+                Log.Warning("ShowEntity arguments are invalid.");
+                return;
+            }
+
+            IDataTable<DREntity> dtEntity = GameEntry.DataTable?.LoadDataTableFromFile<DREntity>("Entity");
+            DREntity drEntity = dtEntity?.GetDataRow(data.TypeId);
+            if (drEntity == null)
+            {
+                Log.Warning("Can not find entity id '{0}' in Entity data table.", data.TypeId);
+                return;
+            }
+
+            if (!entityComponent.HasEntityGroup(entityGroup))
+            {
+                entityComponent.AddEntityGroup(entityGroup, 60f, 32, 60f, 0);
+            }
+
+            string assetName = AssetUtility.GetEntityAsset(drEntity.AssetName, assetFolder);
+            entityComponent.ShowEntity(data.Id, logicType, assetName, entityGroup, priority, data);
         }
 
         /// <summary>幂等加载二进制数据表并返回强类型表接口。</summary>
@@ -168,6 +187,27 @@ namespace GodotDemo.GameMain
             return form?.Logic as TLogic;
         }
 
+        /// <summary>按 UIForm 配置表枚举关闭界面。</summary>
+        public static void CloseUIForm(this UIComponent uiComponent, UIFormId uiFormId)
+        {
+            if (uiComponent == null)
+            {
+                return;
+            }
+
+            DRUIForm row = GetUIFormRow((int)uiFormId);
+            if (row == null)
+            {
+                return;
+            }
+
+            UIForm form = uiComponent.GetUIForm(AssetUtility.GetUIFormAsset(row.AssetName));
+            if (form != null)
+            {
+                uiComponent.CloseUIForm(form);
+            }
+        }
+
         /// <summary>按 UIForm 配置表枚举打开界面（自动读取资源名、UI 组、多实例限制与覆盖暂停策略）。</summary>
         public static int? OpenUIForm(this UIComponent uiComponent, UIFormId uiFormId, object userData = null)
         {
@@ -198,13 +238,21 @@ namespace GodotDemo.GameMain
                 }
             }
 
-            string groupName = string.IsNullOrEmpty(row.UIGroupName) ? "Default" : row.UIGroupName;
+            string groupName = string.IsNullOrEmpty(row.UIGroupName) ? Constant.UIGroup.Default : row.UIGroupName;
             if (!uiComponent.HasUIGroup(groupName))
             {
-                uiComponent.AddUIGroup(groupName, 0);
+                uiComponent.AddUIGroup(groupName, groupName == Constant.UIGroup.Hud ? 0 : 10);
             }
 
-            return uiComponent.OpenUIForm(assetName, groupName, 0, row.PauseCoveredUIForm, userData);
+            return uiComponent.OpenUIForm(assetName, groupName, Constant.AssetPriority.UIFormAsset, row.PauseCoveredUIForm, userData);
+        }
+
+        /// <summary>按 Scene 配置表枚举获取场景资源名。</summary>
+        public static string GetSceneAssetName(SceneId sceneId)
+        {
+            IDataTable<DRScene> dtScene = GameEntry.DataTable?.LoadDataTableFromFile<DRScene>("Scene");
+            DRScene row = dtScene?.GetDataRow((int)sceneId);
+            return row != null ? AssetUtility.GetSceneAsset(row.AssetName) : AssetUtility.GetSceneAsset(sceneId.ToString());
         }
 
         private static DRUIForm GetUIFormRow(int uiFormId)

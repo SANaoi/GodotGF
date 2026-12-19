@@ -14,9 +14,8 @@ namespace GodotDemo.GameMain
     {
         public static string GetSceneAsset(string assetName) => $"Scenes/{assetName}";
 
-        public static string GetEntityAsset(string assetName) => $"Entity/{assetName}";
-
-        public static string GetPlayerAsset(string assetName) => $"Player/{assetName}";
+        public static string GetEntityAsset(string assetName, string folder = "Entity")
+            => string.IsNullOrEmpty(folder) ? assetName : $"{folder}/{assetName}";
 
         public static string GetUIFormAsset(string assetName) => $"UI/{assetName}";
 

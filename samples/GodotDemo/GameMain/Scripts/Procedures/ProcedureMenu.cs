@@ -1,47 +1,54 @@
 using GameFramework;
-using GameFramework.Event;
 using GameFramework.Fsm;
 using GameFramework.Procedure;
 using GodotGameFramework.Runtime;
 
 namespace GodotDemo.GameMain
 {
-    /// <summary>等待菜单发出开始游戏事件。</summary>
+    /// <summary>主菜单流程：通过 UIFormId.MenuForm 打开菜单界面，等待 StartGame() 请求。</summary>
     public sealed class ProcedureMenu : ProcedureBaseEx
     {
-        private bool m_StartRequested;
+        private bool m_StartGame;
+
+        public void StartGame()
+        {
+            m_StartGame = true;
+        }
 
         protected override void OnEnter(IFsm<IProcedureManager> procedureOwner)
         {
             base.OnEnter(procedureOwner);
-            m_StartRequested = false;
-            GameEntry.Event?.Subscribe(GameStartRequestedEventArgs.EventId, OnStartRequested);
+            m_StartGame = false;
+            GameEntry.UI?.OpenUIForm(UIFormId.MenuForm, this);
             Log.Info("PROCEDURE Menu: waiting for Start button");
         }
 
         protected override void OnUpdate(IFsm<IProcedureManager> procedureOwner, float elapseSeconds, float realElapseSeconds)
         {
             base.OnUpdate(procedureOwner, elapseSeconds, realElapseSeconds);
-            if (m_StartRequested)
+            if (!m_StartGame)
             {
-                ProcedureSceneTransition.Request(
-                    dataNode: GameEntry.DataNode,
-                    sceneAssetName: AssetUtility.GetSceneAsset("Main"),
-                    nextProcedure: ProcedureSceneTransition.Level,
-                    requestingProcedureType: GetType());
-                ChangeTo<ProcedureChangeScene>(procedureOwner);
+                return;
             }
+
+            m_StartGame = false;
+            ProcedureSceneTransition.Request(
+                dataNode: GameEntry.DataNode,
+                sceneAssetName: GameExtensions.GetSceneAssetName(SceneId.Main),
+                nextProcedure: ProcedureSceneTransition.Level,
+                requestingProcedureType: GetType());
+            ChangeTo<ProcedureChangeScene>(procedureOwner);
         }
 
         protected override void OnLeave(IFsm<IProcedureManager> procedureOwner, bool isShutdown)
         {
-            GameEntry.Event?.Unsubscribe(GameStartRequestedEventArgs.EventId, OnStartRequested);
-            base.OnLeave(procedureOwner, isShutdown);
-        }
+            if (!isShutdown)
+            {
+                GameEntry.UI?.CloseUIForm(UIFormId.SettingForm);
+                GameEntry.UI?.CloseUIForm(UIFormId.MenuForm);
+            }
 
-        private void OnStartRequested(object sender, GameEventArgs e)
-        {
-            m_StartRequested = true;
+            base.OnLeave(procedureOwner, isShutdown);
         }
     }
 }

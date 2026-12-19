@@ -1,0 +1,6 @@
+#	场景配置表		
+#	Id		AssetName
+#	int		string
+#	场景编号	策划备注	资源名称
+	1000	菜单场景	Menu
+	1001	主关卡	Main

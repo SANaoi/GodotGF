@@ -212,19 +212,23 @@ namespace GodotDemo.GameMain
 
             Check("localization xml zh/en", zh && en && zhPlayer == "玩家" && enPlayer == "Player",
                 $"zh={zhPlayer} en={enPlayer}");
+
+            localization.LoadLanguageDictionary(Language.ChineseSimplified);
         }
 
         private async Task CheckEntity()
         {
-            EntityComponent entity = GameEntry.GetComponent<EntityComponent>();
-            if (!entity.HasEntityGroup("Default"))
-            {
-                entity.AddEntityGroup("Default", 60f, 16, 60f, 0);
-            }
+            EntityComponent entity = GameEntry.Entity;
+            EntityDataTargetable data = EntityDataTargetable.Create(
+                SelfTestEntityId,
+                (int)EntityId.Cube,
+                CampType.Enemy,
+                new Vector3(-2.5f, 0.5f, 0f),
+                100f);
 
-            entity.ShowEntity<CubeLogic>(SelfTestEntityId, "Entity/Cube", "Default");
+            entity.ShowEntity(typeof(CubeLogic), Constant.EntityGroup.Default, "Entity", Constant.AssetPriority.EntityAsset, data);
             bool shown = await WaitUntil(() => entity.HasEntity(SelfTestEntityId), 300);
-            Check("entity show", shown);
+            Check("entity show (via EntityData + Entity table)", shown);
 
             if (shown)
             {
@@ -276,19 +280,26 @@ namespace GodotDemo.GameMain
 
         private async Task CheckProcedure()
         {
-            ProcedureComponent procedure = GameEntry.GetComponent<ProcedureComponent>();
+            ProcedureComponent procedure = GameEntry.Procedure;
             bool reachedMenu = await WaitUntil(() => procedure.CurrentProcedure is ProcedureMenu, 900);
-            if (reachedMenu)
+            if (reachedMenu && procedure.CurrentProcedure is ProcedureMenu menuProcedure)
             {
-                GameEntry.GetComponent<EventComponent>().Fire(this, GameStartRequestedEventArgs.Create());
+                menuProcedure.StartGame();
             }
 
-            bool reached = await WaitUntil(
-                () => procedure.CurrentProcedure is ProcedureLevel,
-                900);
+            bool reached = await WaitUntil(() => procedure.CurrentProcedure is ProcedureLevel, 900);
+            bool playerReady = reached && await WaitUntil(
+                () => procedure.CurrentProcedure is ProcedureLevel level && level.CurrentPlayer != null,
+                300);
 
-            Check("procedure chain reaches Level", reached,
-                procedure.CurrentProcedure == null ? "null" : procedure.CurrentProcedure.GetType().Name);
+            bool dualFsmOk = playerReady
+                && GameEntry.Fsm.HasFsm<PlayerLogic>(PlayerLogic.MoveFsmName)
+                && GameEntry.Fsm.HasFsm<PlayerLogic>(PlayerLogic.ShootFsmName);
+
+            Check("procedure chain reaches Level + dual player FSMs", reached && dualFsmOk,
+                procedure.CurrentProcedure == null
+                    ? "null"
+                    : $"{procedure.CurrentProcedure.GetType().Name} playerReady={playerReady} dualFsm={dualFsmOk}");
         }
 
         private void CheckDebugger()

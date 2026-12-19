@@ -1,0 +1,9 @@
+#	实体配置表		
+#	Id		AssetName
+#	int		string
+#	实体类型编号	策划备注	资源名称
+	1000	靶子立方体	Cube
+	1001	玩家	Player
+	3000	步枪子弹	Projectile
+	4000	击中特效	HitEffect
+	5000	信封	PickupEnvelope

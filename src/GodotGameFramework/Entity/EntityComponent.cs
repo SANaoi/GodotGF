@@ -1503,10 +1503,21 @@ namespace GodotGameFramework.Runtime
 
         private void OnShowEntitySuccess(object sender, ShowEntitySuccessEventArgs e)
         {
-            EventHandler<ShowEntitySuccessEventArgs> handler = ShowEntitySuccess;
-            if (handler != null)
+            ShowEntityInfo showEntityInfo = e.UserData as ShowEntityInfo;
+            try
             {
-                handler(this, e);
+                EventHandler<ShowEntitySuccessEventArgs> handler = ShowEntitySuccess;
+                if (handler != null)
+                {
+                    handler(this, e);
+                }
+            }
+            finally
+            {
+                if (showEntityInfo != null)
+                {
+                    ReferencePool.Release(showEntityInfo);
+                }
             }
         }
 
@@ -1514,10 +1525,21 @@ namespace GodotGameFramework.Runtime
         {
             Log.Warning("Show entity failure, entity id '{0}', asset name '{1}', entity group name '{2}', error message '{3}'.", e.EntityId, e.EntityAssetName, e.EntityGroupName, e.ErrorMessage);
 
-            EventHandler<ShowEntityFailureEventArgs> handler = ShowEntityFailure;
-            if (handler != null)
+            ShowEntityInfo showEntityInfo = e.UserData as ShowEntityInfo;
+            try
             {
-                handler(this, e);
+                EventHandler<ShowEntityFailureEventArgs> handler = ShowEntityFailure;
+                if (handler != null)
+                {
+                    handler(this, e);
+                }
+            }
+            finally
+            {
+                if (showEntityInfo != null)
+                {
+                    ReferencePool.Release(showEntityInfo);
+                }
             }
         }
 
